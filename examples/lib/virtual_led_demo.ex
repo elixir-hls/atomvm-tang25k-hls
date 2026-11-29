@@ -7,34 +7,38 @@ defmodule VirtualLedDemo do
 
   # Use the configured LED count to wrap at the last LED.
   @last @hw_block_tables["hls_virtual_panel"].last
-  if @last >= 32 do
+
+  unless @last < 32 do
     raise ArgumentError, "The virtual LED demo supports at most 32 LEDs"
   end
 
   @high_bit 1 <<< @last
-  @mask (@high_bit <<< 1) - 1
   @left_top 0x121
   @left_keypad 0x15C
   @right_top 0x123
   @right_keypad 0x15E
 
   defhls rotate_leds(event :: u32, leds :: u32) :: {[u32], u32} do
-    next =
-      cond do
-        event == @left_top or event == @left_keypad ->
-          (leds >>> 1) ||| ((leds &&& 1) <<< @last)
+    left = event == @left_top or event == @left_keypad
+    right = event == @right_top or event == @right_keypad
 
-        event == @right_top or event == @right_keypad ->
-          ((leds <<< 1) &&& @mask) ||| ((leds &&& @high_bit) >>> @last)
+    cond do
+      left and leds == 1 ->
+        {[@high_bit], @high_bit}
 
-        true ->
-          leds
-      end
+      left ->
+        next = leds >>> 1
+        {[next], next}
 
-    if next == leds do
-      {[], leds}
-    else
-      {[next], next}
+      right and leds == @high_bit ->
+        {[1], 1}
+
+      right ->
+        next = leds <<< 1
+        {[next], next}
+
+      true ->
+        {[], leds}
     end
   end
 
