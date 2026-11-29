@@ -12,7 +12,7 @@ defmodule AtomVMTang25KHLS.MixProject do
       package: [
         licenses: ["Apache-2.0"],
         links: %{"GitHub" => "https://github.com/elixir-hls/atomvm-tang25k-hls"},
-        files: ~w(lib gateware scripts board_gpio.json docs mix.exs README.md LICENSE),
+        files: ~w(lib gateware blocks scripts board_gpio.json docs mix.exs README.md LICENSE),
         exclude_patterns: [~r/__pycache__/, ~r/\.pyc$/]
       ]
     ]

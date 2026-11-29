@@ -1,0 +1,4 @@
+/_build/
+/deps/
+/examples/build/
+__pycache__/

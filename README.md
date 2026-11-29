@@ -35,6 +35,7 @@ gateware/soc.py is atomvm-tang25k's AtomVMSoC with elixir-hls' LiteX SoC backend
   latest word as a level).
 * Block packages for the board's parts: `use EHLS, blocks: [...]`, found through the
   application's hls.env:
+  [HID Boot Keyboard (Dock USB-A)](blocks/hid/),
   [atomvm-tang25k-usb-host](https://github.com/elixir-hls/atomvm-tang25k-usb-host),
   [atomvm-tang25k-rtlsdr](https://github.com/elixir-hls/atomvm-tang25k-rtlsdr),
   [atomvm-tang25k-i2s](https://github.com/elixir-hls/atomvm-tang25k-i2s),
