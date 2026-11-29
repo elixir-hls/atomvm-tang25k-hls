@@ -22,23 +22,18 @@ defmodule VirtualLedDemo do
     left = event == @left_top or event == @left_keypad
     right = event == @right_top or event == @right_keypad
 
-    cond do
-      left and leds == 1 ->
-        {[@high_bit], @high_bit}
+    next =
+      cond do
+        left and leds == 1 -> @high_bit
+        left -> leds >>> 1
+        right and leds == @high_bit -> 1
+        right -> leds <<< 1
+        true -> leds
+      end
 
-      left ->
-        next = leds >>> 1
-        {[next], next}
-
-      right and leds == @high_bit ->
-        {[1], 1}
-
-      right ->
-        next = leds <<< 1
-        {[next], next}
-
-      true ->
-        {[], leds}
+    case left or right do
+      true -> {[next], next}
+      _ -> {[], leds}
     end
   end
 
