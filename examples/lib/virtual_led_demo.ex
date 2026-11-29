@@ -39,11 +39,7 @@ defmodule VirtualLedDemo do
       end
 
     next = next_leds(move_left, move_right, leds)
-
-    case next == leds do
-      true -> {[], leds}
-      _ -> {[next], next}
-    end
+    {[next], next}
   end
 
   definstance keyboard_leds do
