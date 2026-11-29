@@ -49,6 +49,9 @@ The board's LEDs and buttons are parts for `EHLS.GPIO` (its documentation on Hex
 An application using one of them gets their pins for its circuit, so the base SoC's LEDs and
 buttons, and AtomVM's `gpio` module, are not in that SoC (`examples/lib/gpio_demo.ex`).
 
+The [FPGA virtual LED panel](blocks/virtual-panel/) is an Elixir HLS example for the Dock's USB
+keyboard and the 3.5-inch LCD on J6. Its pipeline displays a configurable grid of LEDs in FPGA logic.
+
 ## Applications
 
 An application that is a Mix project with this package as a dependency (`mix ehls.new` makes one) is built
