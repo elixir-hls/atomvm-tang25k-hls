@@ -13,7 +13,7 @@ module virtual_led_panel #(
     parameter [9*LED_COUNT-1:0] LED_Y = {8{9'd136}}
 )(
     input wire clk, rst,
-    input wire [POSITION_BITS-1:0] position,
+    input wire [LED_COUNT-1:0] led_levels,
     output wire sclk, mosi,
     output reg lcd_cs_n, lcd_dc, lcd_rst_n
 );
@@ -26,10 +26,12 @@ module virtual_led_panel #(
     reg [DELAY_BITS-1:0] delay_count;
     reg [6:0] init_index;
     reg [3:0] window_index;
-    reg background, booting, turn_on, has_lit_led;
+    reg background, booting, turn_on;
+    reg [LED_COUNT-1:0] drawn;
     localparam [POSITION_BITS-1:0] LAST_LED = LED_COUNT - 1;
     reg [POSITION_BITS-1:0] boot_slot;
-    reg [POSITION_BITS-1:0] window_led, lit_led;
+    reg [POSITION_BITS-1:0] window_led, scan_led;
+    wire [POSITION_BITS-1:0] next_led = scan_led == LAST_LED ? 0 : scan_led + 1'b1;
     wire [8:0] x_start = LED_X[9 * window_led +: 9];
     wire [8:0] x_end = x_start + 9'd47;
     wire [8:0] y_start = LED_Y[9 * window_led +: 9];
@@ -103,8 +105,8 @@ module virtual_led_panel #(
             background <= 1;
             booting <= 1;
             boot_slot <= 0;
-            has_lit_led <= 0;
-            lit_led <= 0;
+            drawn <= 0;
+            scan_led <= 0;
             lcd_cs_n <= 1;
             lcd_rst_n <= 1;
             lcd_dc <= 0;
@@ -145,9 +147,11 @@ module virtual_led_panel #(
                     window_index <= 0;
                     first_pending <= 0;
                     pixels_left <= background ? 153600 : 2304;
-                    window_led <= booting ? boot_slot : (has_lit_led ? lit_led : position);
-                    turn_on <= !booting && !has_lit_led;
-                    art_addr <= background ? 0 : (booting || has_lit_led ? OFF_START : ON_START);
+                    window_led <= booting ? boot_slot : scan_led;
+                    turn_on <= !booting && led_levels[scan_led];
+                    art_addr <= background ? 0 : (booting || !led_levels[scan_led] ? OFF_START : ON_START);
+                    if (!booting)
+                        scan_led <= next_led;
                     state <= WINDOW;
                 end
                 WINDOW: begin
@@ -178,14 +182,15 @@ module virtual_led_panel #(
                         background <= 0;
                         state <= SETUP;
                     end else if (booting) begin
-                        if (boot_slot == LAST_LED)
+                        if (boot_slot == LAST_LED) begin
                             booting <= 0;
-                        else
+                            state <= IDLE;
+                        end else begin
                             boot_slot <= boot_slot + 1'b1;
-                        state <= SETUP;
+                            state <= SETUP;
+                        end
                     end else begin
-                        has_lit_led <= turn_on;
-                        lit_led <= window_led;
+                        drawn[window_led] <= turn_on;
                         state <= IDLE;
                     end
                 end else begin
@@ -198,8 +203,12 @@ module virtual_led_panel #(
                         state <= PIXEL;
                     end
                 end
-                IDLE: if (!has_lit_led || position != lit_led)
-                    state <= SETUP;
+                IDLE: begin
+                    if (led_levels[scan_led] != drawn[scan_led])
+                        state <= SETUP;
+                    else
+                        scan_led <= next_led;
+                end
                 SPI_GAP_WAIT: if (gap_count == 0) begin
                     lcd_cs_n <= 0;
                     start_spi <= 1;

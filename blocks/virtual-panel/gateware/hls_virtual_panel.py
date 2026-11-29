@@ -19,14 +19,16 @@ def configure(options):
 
 
 class VirtualLedPanel(LiteXModule):
-    def __init__(self, soc, enable):
+    in_lane = 64
+
+    def __init__(self, soc, enable, initial):
         layout = LAYOUT
         platform = soc.platform
-        self.sink = stream.Endpoint([("data", 32)])
-        position = Signal(max=max(2, len(layout)))
+        self.sink = stream.Endpoint([("data", self.in_lane)])
+        led_count = len(layout)
+        levels = Signal(led_count, reset=initial)
         self.comb += self.sink.ready.eq(1)
-        self.sync += If(enable & self.sink.valid & (self.sink.data < len(layout)),
-                        position.eq(self.sink.data))
+        self.sync += If(enable & self.sink.valid, levels.eq(self.sink.data[:led_count]))
         platform.add_extension([
             ("virtual_panel", 0,
              Subsignal("sclk", Pins("j6:3")),
@@ -49,16 +51,16 @@ class VirtualLedPanel(LiteXModule):
         self.specials += Instance(
             "virtual_led_panel",
             p_ART_FILE=str(art), p_ART_WORDS=count, p_OFF_START=off, p_ON_START=on,
-            p_LED_COUNT=len(layout), p_POSITION_BITS=len(position),
+            p_LED_COUNT=led_count, p_POSITION_BITS=max(1, (led_count - 1).bit_length()),
             p_LED_X=Constant(pack_axis(layout, 0), 9 * len(layout)),
             p_LED_Y=Constant(pack_axis(layout, 1), 9 * len(layout)),
             p_TICKS_PER_MS=int(soc.sys_clk_freq) // 1000,
             p_SPI_HALF_PERIOD=max(1, (int(soc.sys_clk_freq) + 24_999_999) // 25_000_000),
-            i_clk=ClockSignal(), i_rst=ResetSignal(), i_position=position,
+            i_clk=ClockSignal(), i_rst=ResetSignal(), i_led_levels=levels,
             o_sclk=pads.sclk, o_mosi=pads.mosi, o_lcd_cs_n=pads.lcd_cs_n,
             o_lcd_dc=pads.lcd_dc, o_lcd_rst_n=pads.lcd_rst_n,
         )
 
 
-BLOCKS = {"virtual_panel": VirtualLedPanel}
+BLOCKS = {"virtual_leds_out": VirtualLedPanel}
 PERIPHERALS = {}

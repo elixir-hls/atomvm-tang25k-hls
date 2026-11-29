@@ -4,7 +4,7 @@ module panel_tb;
     reg clk = 0;
     always #5 clk = ~clk;
     reg rst = 1;
-    reg [2:0] position = 0;
+    reg [`LED_COUNT-1:0] led_levels = 1;
     wire sclk, mosi, cs_n, dc, lcd_rst_n;
     localparam LAST = `LED_COUNT - 1;
     virtual_led_panel #(
@@ -12,7 +12,7 @@ module panel_tb;
         .LED_COUNT(`LED_COUNT), .LED_X(`LED_X), .LED_Y(`LED_Y),
         .ART_WORDS(`ART_WORDS), .OFF_START(`OFF_START), .ON_START(`ON_START)
     ) dut (
-        .clk(clk), .rst(rst), .position(position),
+        .clk(clk), .rst(rst), .led_levels(led_levels),
         .sclk(sclk), .mosi(mosi), .lcd_cs_n(cs_n), .lcd_dc(dc), .lcd_rst_n(lcd_rst_n)
     );
 
@@ -32,15 +32,15 @@ module panel_tb;
         remaining = 0;
         case (packet)
             1: run_addr = 0;
-            3, 5, 7, 9: run_addr = `OFF_START;
+            4, 5, 7: run_addr = `OFF_START;
             default: run_addr = `ON_START;
         endcase
         case (packet)
-            4, 5: x0 = LAST == 7 ? 412 : 272;
-            8, 9: x0 = LAST == 7 ? 76 : 216;
+            3, 5: x0 = LAST == 7 ? 412 : 272;
+            6, 7: x0 = LAST == 7 ? 76 : 216;
             default: x0 = LAST == 7 ? 20 : 160;
         endcase
-        y0 = LAST == 7 ? 136 : (packet == 4 || packet == 5 ? 164 : 108);
+        y0 = LAST == 7 ? 136 : (packet == 3 || packet == 5 ? 164 : 108);
         if (loading_off) begin
             x0 = X_COORDS[9 * boot_slot +: 9];
             y0 = Y_COORDS[9 * boot_slot +: 9];
@@ -109,17 +109,21 @@ module panel_tb;
         repeat (3) @(negedge clk);
         rst = 0;
         wait (packet == 3);
-        @(negedge clk) position = LAST;
+        // LED zero stays lit while the last LED is turned on.
+        @(negedge clk) led_levels[LAST] = 1;
+        wait (packet == 3 && index > 11);
+        // Change a different level while the last LED is being drawn.
+        @(negedge clk) led_levels[0] = 0;
         wait (packet == 5);
-        @(negedge clk) position = 0;
+        @(negedge clk) led_levels = 0;
+        wait (packet == 6);
+        @(negedge clk) led_levels[1] = 1;
         wait (packet == 7);
-        @(negedge clk) position = 1;
-        wait (packet == 9);
-        @(negedge clk) position = 0;
-        wait (packet == 11);
+        @(negedge clk) led_levels = 0;
+        wait (packet == 8);
         repeat (100) @(negedge clk);
-        if (!cs_n || packet != 11) $fatal(1, "unexpected extra update");
-        $display("PASS: boot art, SPI framing and LED redraws");
+        if (!cs_n || packet != 8) $fatal(1, "unexpected extra update");
+        $display("PASS: SPI framing, independent LED levels, and all LEDs off");
         $finish;
     end
 

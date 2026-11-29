@@ -7,14 +7,17 @@
 ```elixir
 use EHLS, blocks: [EHLS.HID, {EHLS.VirtualPanel, columns: 8, rows: 3}]
 
-definstance panel do
+definstance keyboard_leds do
   hid_key_events()
   |> transform(0, &move/2)
-  |> virtual_panel()
+  |> map(&led_levels/1)
+  |> virtual_leds_out(1)
 end
 ```
 
-`virtual_panel()` には、左上を 0 とする行優先の LED 番号を `u6` で渡します。起動時は左上が点灯します。列は 1〜10、行は 1〜6 を指定できます。オプション省略時は 8 列 × 1 行です。
+`virtual_leds_out(initial)` は GPIO の `pin_out` と同様に、最新の値を出力レジスタに保持します。入力は `u64` の点灯マスクです。ビット 0 が左上で、右へ進んでから次の行に移ります。例えば `0` は全消灯、`0b0101` はビット 0 と 2 の LED を同時に点灯します。画面にない上位ビットは表示に使いません。リセット時には `initial` を出力します。デモでは `1` を指定しているので、起動時は左上が点灯します。
+
+デモの `move/2` は HID の押下イベントで位置を更新し、`led_levels/1` が位置から点灯マスクを作ります。LCD 描画は出力レジスタの各ビットを信号レベルとして読み取り、変化した窓を更新します。列は 1〜10、行は 1〜6 を指定できます。オプション省略時は 8 列 × 1 行です。
 
 ## ビルドと実機での確認
 
@@ -37,4 +40,4 @@ bash blocks/virtual-panel/test/run.sh
 bash blocks/virtual-panel/test/run.sh grid
 ```
 
-Icarus Verilog で初期化、全画面と LED 窓の座標・画素列、SPI の区切りを確認します。行列配置と将来のタッチ入力は [設計書](docs/design.md) を参照してください。
+Icarus Verilog で初期化、全画面と LED 窓の座標・画素列、SPI の区切り、複数点灯と全消灯を確認します。行列配置と将来のタッチ入力は [設計書](docs/design.md) を参照してください。
