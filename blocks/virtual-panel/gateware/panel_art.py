@@ -1,6 +1,5 @@
 """Build RGB565 screen art offline for the FPGA's run-length ROM."""
 from itertools import groupby
-import json
 from math import hypot
 from pathlib import Path
 
@@ -32,20 +31,11 @@ def grid_layout(columns, rows):
 DEFAULT_LAYOUT = grid_layout(8, 1)
 
 
-def load_layout(path):
-    if path is None:
-        return DEFAULT_LAYOUT
-    data = json.loads(Path(path).read_text())
-    if not isinstance(data, dict) or set(data) != {"columns", "rows"}:
-        raise ValueError('expected an object with "columns" and "rows"')
-    return grid_layout(data["columns"], data["rows"])
-
-
 def pack_axis(layout, axis):
     return sum(point[axis] << (9 * index) for index, point in enumerate(layout))
 
 
-def background(layout, off):
+def background(layout):
     xs, ys = zip(*layout)
     left, right = max(0, min(xs) - 12), min(WIDTH, max(xs) + LENS_SIZE + 12)
     top, bottom = max(0, min(ys) - 24), min(HEIGHT, max(ys) + LENS_SIZE + 24)
@@ -58,10 +48,6 @@ def background(layout, off):
         else:
             row[0] = row[-1] = (58, 79, 106)
         pixels[start:start + len(row)] = row
-    for x, y in layout:
-        for dy in range(LENS_SIZE):
-            start = (y + dy) * WIDTH + x
-            pixels[start:start + LENS_SIZE] = off[dy * LENS_SIZE:(dy + 1) * LENS_SIZE]
     return pixels
 
 
@@ -94,7 +80,7 @@ def encode(pixels):
 def build_art(output, layout=DEFAULT_LAYOUT):
     off = [lens(x, y, False) for y in range(LENS_SIZE) for x in range(LENS_SIZE)]
     on = (lens(x, y, True) for y in range(LENS_SIZE) for x in range(LENS_SIZE))
-    images = (background(layout, off), off, on)
+    images = (background(layout), off, on)
     words, starts = [], []
     for image in images:
         starts.append(len(words))

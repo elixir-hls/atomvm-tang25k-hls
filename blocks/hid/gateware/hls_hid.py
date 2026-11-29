@@ -52,15 +52,11 @@ class HidKeyEvents(LiteXModule):
             ),
         ]
 
-        # Raw Boot Keyboard snapshot in the hid_usb clock domain.
-        self.report = report
-        self.keys = Cat(*keys)
-
         self.fifo = fifo = ClockDomainsRenamer({"write": "hid_usb", "read": "sys"})(AsyncFIFO(9, 32))
         valid, event = Signal(), Signal(9)
         self.specials += Instance(
             "hid_key_events", i_clk=clk, i_rst=reset, i_report=report,
-            i_keys=self.keys, i_modifiers=modifiers, o_valid=valid,
+            i_keys=Cat(*keys), i_modifiers=modifiers, o_valid=valid,
             i_ready=fifo.writable, o_event_word=event,
         )
         self.source = stream.Endpoint([("data", 32)])

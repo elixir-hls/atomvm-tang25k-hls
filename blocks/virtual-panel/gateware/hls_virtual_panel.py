@@ -1,17 +1,32 @@
 """FPGA-owned ILI9486 display on Tang Primer 25K Dock J6."""
+import os
 from pathlib import Path
 
 from litex.build.generic_platform import IOStandard, Pins, Subsignal
 from litex.gen import LiteXModule
-from migen import ClockSignal, Constant, Instance, ResetSignal
+from litex.soc.interconnect import stream
+from migen import ClockSignal, Constant, If, Instance, ResetSignal, Signal
 
-from panel_art import build_art, pack_axis
+from panel_art import build_art, grid_layout, pack_axis
 
 RTL = Path(__file__).resolve().parent / "rtl"
+LAYOUT = grid_layout(8, 1)
+
+
+def configure(options):
+    global LAYOUT
+    LAYOUT = grid_layout(options.get("columns", 8), options.get("rows", 1))
 
 
 class VirtualLedPanel(LiteXModule):
-    def __init__(self, platform, position, build_dir, layout):
+    def __init__(self, soc, enable):
+        layout = LAYOUT
+        platform = soc.platform
+        self.sink = stream.Endpoint([("data", 32)])
+        position = Signal(max=max(2, len(layout)))
+        self.comb += self.sink.ready.eq(1)
+        self.sync += If(enable & self.sink.valid & (self.sink.data < len(layout)),
+                        position.eq(self.sink.data))
         platform.add_extension([
             ("virtual_panel", 0,
              Subsignal("sclk", Pins("j6:3")),
@@ -24,7 +39,9 @@ class VirtualLedPanel(LiteXModule):
         ])
         pads = platform.request("virtual_panel")
         self.comb += pads.touch_cs_n.eq(1)
-        art = (Path(build_dir) / "panel_art.mem").resolve()
+        build = Path(os.environ.get("OUT", "build")).resolve()
+        build.mkdir(parents=True, exist_ok=True)
+        art = build / "virtual_panel_art.mem"
         count, (_, off, on) = build_art(art, layout)
         platform.add_verilog_include_path(str(RTL))
         for name in ("virtual_led_panel.v", "lcd_spi_word.v"):
@@ -35,7 +52,13 @@ class VirtualLedPanel(LiteXModule):
             p_LED_COUNT=len(layout), p_POSITION_BITS=len(position),
             p_LED_X=Constant(pack_axis(layout, 0), 9 * len(layout)),
             p_LED_Y=Constant(pack_axis(layout, 1), 9 * len(layout)),
+            p_TICKS_PER_MS=int(soc.sys_clk_freq) // 1000,
+            p_SPI_HALF_PERIOD=max(1, (int(soc.sys_clk_freq) + 24_999_999) // 25_000_000),
             i_clk=ClockSignal(), i_rst=ResetSignal(), i_position=position,
             o_sclk=pads.sclk, o_mosi=pads.mosi, o_lcd_cs_n=pads.lcd_cs_n,
             o_lcd_dc=pads.lcd_dc, o_lcd_rst_n=pads.lcd_rst_n,
         )
+
+
+BLOCKS = {"virtual_panel": VirtualLedPanel}
+PERIPHERALS = {}

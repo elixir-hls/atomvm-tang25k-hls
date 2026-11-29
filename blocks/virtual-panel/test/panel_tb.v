@@ -3,14 +3,10 @@
 module panel_tb;
     reg clk = 0;
     always #5 clk = ~clk;
-    reg rst = 1, report = 0;
-    reg [47:0] keys = 0;
+    reg rst = 1;
+    reg [2:0] position = 0;
     wire sclk, mosi, cs_n, dc, lcd_rst_n;
-    wire [2:0] position;
     localparam LAST = `LED_COUNT - 1;
-    hid_led_cursor #(.LED_COUNT(`LED_COUNT)) hid (
-        .clk(clk), .rst(rst), .report(report), .keys(keys), .position(position)
-    );
     virtual_led_panel #(
         .TICKS_PER_MS(1), .SPI_HALF_PERIOD(1), .ART_FILE("panel_art.mem"),
         .LED_COUNT(`LED_COUNT), .LED_X(`LED_X), .LED_Y(`LED_Y),
@@ -28,6 +24,9 @@ module panel_tb;
     reg [7:0] expected_window [0:10];
 
     integer x0, x1, y0, y1;
+    integer boot_slot = 0;
+    wire loading_off = packet == 2 && boot_slot < `LED_COUNT;
+    localparam [9*`LED_COUNT-1:0] X_COORDS = `LED_X, Y_COORDS = `LED_Y;
     always @(negedge cs_n) begin
         bits = 0;
         remaining = 0;
@@ -41,8 +40,13 @@ module panel_tb;
             8, 9: x0 = LAST == 7 ? 76 : 216;
             default: x0 = LAST == 7 ? 20 : 160;
         endcase
-        x1 = x0 + 47;
         y0 = LAST == 7 ? 136 : (packet == 4 || packet == 5 ? 164 : 108);
+        if (loading_off) begin
+            x0 = X_COORDS[9 * boot_slot +: 9];
+            y0 = Y_COORDS[9 * boot_slot +: 9];
+            run_addr = `OFF_START;
+        end
+        x1 = x0 + 47;
         y1 = y0 + 47;
         expected_window[0] = 'h2a;
         expected_window[1] = packet == 1 ? 0 : x0 >> 8;
@@ -91,52 +95,33 @@ module panel_tb;
     always @(posedge cs_n) if (!rst) begin
         if (bits) $fatal(1, "partial SPI word");
         if (index == (packet == 0 ? 62 : packet == 1 ? 153611 : 2315)) begin
-            packet = packet + 1;
+            if (loading_off)
+                boot_slot = boot_slot + 1;
+            else
+                packet = packet + 1;
             index = 0;
         end else if (packet != 0 && index > 11) begin
             $fatal(1, "early end of pixel stream at word %0d", index);
         end
     end
 
-    task snapshot(input [47:0] codes, input [2:0] expected);
-        begin
-            @(negedge clk);
-            keys = codes;
-            report = 1;
-            @(negedge clk);
-            report = 0;
-            if (position !== expected) $fatal(1, "HID position for %h: %0d", codes, position);
-        end
-    endtask
-
     initial begin
         repeat (3) @(negedge clk);
         rst = 0;
         wait (packet == 3);
-        snapshot(48'h04, 0);
-        snapshot(48'h210000000000, LAST);
-        snapshot(48'h215c, LAST);
-        snapshot(48'h01, LAST);
-        snapshot(48'h5c, LAST);
-        snapshot(48'h0, LAST);
+        @(negedge clk) position = LAST;
         wait (packet == 5);
-        snapshot(48'h5e, 0);
-        snapshot(48'h0, 0);
+        @(negedge clk) position = 0;
         wait (packet == 7);
-        snapshot(48'h23, 1);
-        snapshot(48'h23, 1);
-        snapshot(48'h0, 1);
+        @(negedge clk) position = 1;
         wait (packet == 9);
-        snapshot(48'h5c, 0);
-        snapshot(48'h0, 0);
+        @(negedge clk) position = 0;
         wait (packet == 11);
-        snapshot(48'h2123, 0);
-        snapshot(48'h0, 0);
         repeat (100) @(negedge clk);
         if (!cs_n || packet != 11) $fatal(1, "unexpected extra update");
-        $display("PASS: HID press/hold, wrap both ways, boot art, and SPI LED redraws");
+        $display("PASS: boot art, SPI framing and LED redraws");
         $finish;
     end
 
-    initial #125000000 $fatal(1, "timeout");
+    initial #150000000 $fatal(1, "timeout");
 endmodule

@@ -26,7 +26,9 @@ module virtual_led_panel #(
     reg [DELAY_BITS-1:0] delay_count;
     reg [6:0] init_index;
     reg [3:0] window_index;
-    reg background, turn_on, has_lit_led;
+    reg background, booting, turn_on, has_lit_led;
+    localparam [POSITION_BITS-1:0] LAST_LED = LED_COUNT - 1;
+    reg [POSITION_BITS-1:0] boot_slot;
     reg [POSITION_BITS-1:0] window_led, lit_led;
     wire [8:0] x_start = LED_X[9 * window_led +: 9];
     wire [8:0] x_end = x_start + 9'd47;
@@ -99,6 +101,8 @@ module virtual_led_panel #(
             init_index <= 0;
             window_index <= 0;
             background <= 1;
+            booting <= 1;
+            boot_slot <= 0;
             has_lit_led <= 0;
             lit_led <= 0;
             lcd_cs_n <= 1;
@@ -141,9 +145,9 @@ module virtual_led_panel #(
                     window_index <= 0;
                     first_pending <= 0;
                     pixels_left <= background ? 153600 : 2304;
-                    window_led <= has_lit_led ? lit_led : position;
-                    turn_on <= !has_lit_led;
-                    art_addr <= background ? 0 : (has_lit_led ? OFF_START : ON_START);
+                    window_led <= booting ? boot_slot : (has_lit_led ? lit_led : position);
+                    turn_on <= !booting && !has_lit_led;
+                    art_addr <= background ? 0 : (booting || has_lit_led ? OFF_START : ON_START);
                     state <= WINDOW;
                 end
                 WINDOW: begin
@@ -172,6 +176,12 @@ module virtual_led_panel #(
                     lcd_cs_n <= 1;
                     if (background) begin
                         background <= 0;
+                        state <= SETUP;
+                    end else if (booting) begin
+                        if (boot_slot == LAST_LED)
+                            booting <= 0;
+                        else
+                            boot_slot <= boot_slot + 1'b1;
                         state <= SETUP;
                     end else begin
                         has_lit_led <= turn_on;

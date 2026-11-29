@@ -2,7 +2,7 @@
 
 ## 可変グリッドのデモ
 
-ビルド時に列数・行数を設定し、既定は 8 列 × 1 行。左上から行ごとに LED を番号付けし、4 と 6 の押下で番号を 1 つずつ移動する。先頭と末尾では総数に合わせて回り込む。USB ドメインで位置を更新し、LiteX ビルドで Migen の BusSynchronizer を使って位置を一語として描画側へ渡す。固定背景に消灯状態の LED をすべて描いた後、変更前と変更後の 48 × 48 px の窓を更新する。座標は背景と RTL で共有し、描画中の連続操作では次に描画可能な時点で最新位置に追従する。
+デモは `examples/lib/virtual_led_demo.ex` に置く。Elixir の `EHLS.VirtualPanel` ブロックオプションで列数・行数を設定し、デモの既定値は 8 列 × 3 行。既存の `hid_key_events()` → `transform(0, &move/2)` → `virtual_panel()` を `definstance` で接続する。4・6 の押下から点灯位置を進める状態機械は Elixir の `defhls` として合成される。出力ブロックは最新の位置を保持し、固定背景を転送し、消灯用 ROM を各位置に使い回して LED を描いた後、変更前と変更後の 48 × 48 px の窓を更新する。座標は背景と RTL で共有し、描画中の連続操作では次に描画可能な時点で最新位置に追従する。
 
 ## 単体 LED で検証した初版
 
@@ -12,7 +12,7 @@ LCD のリセット、初期化、描画およびタッチ読み取りを FPGA �
 
 ## リポジトリ内の配置
 
-仮想パネルは `atomvm-tang25k-hls` の同じリポジトリ内で、`blocks/hid` と並ぶ `blocks/virtual-panel` として実装する。既存のブロック構成に合わせ、ゲートウェアを `gateware/`、表示資産を `gateware/assets/`、シミュレーションを `test/`、HID と組み合わせる実機デモを `examples/` に置く。HLS ターゲットから使う例では、両ブロックをアプリの依存または `EHLS_BLOCKS` に登録する。USB ホストは `blocks/hid` を再利用し、内蔵 USB-A ポートにつき一つだけインスタンス化する。
+仮想パネルは `atomvm-tang25k-hls` の同じリポジトリ内で、`blocks/hid` と並ぶ `blocks/virtual-panel` として実装する。既存のブロック構成に合わせ、ゲートウェアを `gateware/`、表示資産を `gateware/assets/`、シミュレーションを `test/`、HID と組み合わせる実機デモをリポジトリ共通の `examples/lib/` に置く。HLS ターゲットから使う例では、両ブロックをアプリの依存または `EHLS_BLOCKS` に登録する。USB ホストは `blocks/hid` を再利用し、内蔵 USB-A ポートにつき一つだけインスタンス化する。
 
 ## 対象ハードウェア
 
