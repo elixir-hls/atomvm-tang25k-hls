@@ -18,30 +18,27 @@ defmodule VirtualLedDemo do
   @right_top 0x123
   @right_keypad 0x15E
 
-  defhls next_leds(0 :: u1, 1 :: u32) :: u32 do
-    @high_bit
-  end
-
-  defhls next_leds(0 :: u1, leds :: u32) :: u32 do
-    leds >>> 1
-  end
-
-  defhls next_leds(_right :: u1, leds :: u32) :: u32 do
+  defhls next_leds(move_left :: u1, move_right :: u1, leds :: u32) :: u32 do
     high_bit = @high_bit
 
-    case leds do
-      ^high_bit -> 1
-      _ -> leds <<< 1
+    case {move_left, move_right, leds} do
+      {1, 0, 1} -> high_bit
+      {1, 0, _} -> leds >>> 1
+      {0, 1, ^high_bit} -> 1
+      {0, 1, _} -> leds <<< 1
+      _ -> leds
     end
   end
 
   defhls rotate_leds(event :: u32, leds :: u32) :: {[u32], u32} do
-    next =
+    {move_left, move_right} =
       cond do
-        event == @left_top or event == @left_keypad -> next_leds(0, leds)
-        event == @right_top or event == @right_keypad -> next_leds(1, leds)
-        true -> leds
+        event == @left_top or event == @left_keypad -> {1, 0}
+        event == @right_top or event == @right_keypad -> {0, 1}
+        true -> {0, 0}
       end
+
+    next = next_leds(move_left, move_right, leds)
 
     case next == leds do
       true -> {[], leds}
