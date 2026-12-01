@@ -10,11 +10,15 @@ module virtual_led_panel #(
     parameter integer LED_COUNT = 8,
     parameter integer POSITION_BITS = 3,
     parameter [9*LED_COUNT-1:0] LED_X = {9'd412, 9'd356, 9'd300, 9'd244, 9'd188, 9'd132, 9'd76, 9'd20},
-    parameter [9*LED_COUNT-1:0] LED_Y = {8{9'd136}}
+    parameter [9*LED_COUNT-1:0] LED_Y = {8{9'd136}},
+    parameter [6*LED_COUNT-1:0] WIDTHS = {LED_COUNT{6'd48}},
+    parameter [6*LED_COUNT-1:0] HEIGHTS = {LED_COUNT{6'd48}},
+    parameter [2*LED_COUNT-1:0] STYLES = 0,
+    parameter [127:0] SPRITES = {96'd0, ON_START[15:0], OFF_START[15:0]}
 )(
-    input wire clk, rst,
+    input wire clk, rst, pause,
     input wire [LED_COUNT-1:0] led_levels,
-    output wire sclk, mosi,
+    output wire sclk, mosi, idle,
     output reg lcd_cs_n, lcd_dc, lcd_rst_n
 );
     localparam RESET_WAIT = 0, WAKE_WAIT = 1, INIT = 2, INIT_WAIT = 3,
@@ -33,9 +37,14 @@ module virtual_led_panel #(
     reg [POSITION_BITS-1:0] window_led, scan_led;
     wire [POSITION_BITS-1:0] next_led = scan_led == LAST_LED ? 0 : scan_led + 1'b1;
     wire [8:0] x_start = LED_X[9 * window_led +: 9];
-    wire [8:0] x_end = x_start + 9'd47;
+    wire [8:0] x_end = x_start + WIDTHS[6 * window_led +: 6] - 1'b1;
     wire [8:0] y_start = LED_Y[9 * window_led +: 9];
-    wire [8:0] y_end = y_start + 9'd47;
+    wire [8:0] y_end = y_start + HEIGHTS[6 * window_led +: 6] - 1'b1;
+    wire [POSITION_BITS-1:0] slot = booting ? boot_slot : scan_led;
+    wire [11:0] slot_pixels = WIDTHS[6 * slot +: 6] * HEIGHTS[6 * slot +: 6];
+    wire slot_on = !booting && led_levels[scan_led];
+    wire [2:0] sprite = {STYLES[2 * slot +: 2], slot_on};
+    assign idle = state == IDLE;
     reg [17:0] pixels_left;
     reg [ADDR_BITS-1:0] art_addr;
     reg [31:0] art_run;
@@ -146,10 +155,10 @@ module virtual_led_panel #(
                 SETUP: begin
                     window_index <= 0;
                     first_pending <= 0;
-                    pixels_left <= background ? 153600 : 2304;
-                    window_led <= booting ? boot_slot : scan_led;
-                    turn_on <= !booting && led_levels[scan_led];
-                    art_addr <= background ? 0 : (booting || !led_levels[scan_led] ? OFF_START : ON_START);
+                    pixels_left <= background ? 18'd153600 : {6'd0, slot_pixels};
+                    window_led <= slot;
+                    turn_on <= slot_on;
+                    art_addr <= background ? 0 : SPRITES[16 * sprite +: 16];
                     if (!booting)
                         scan_led <= next_led;
                     state <= WINDOW;
@@ -203,7 +212,7 @@ module virtual_led_panel #(
                         state <= PIXEL;
                     end
                 end
-                IDLE: begin
+                IDLE: if (!pause) begin
                     if (led_levels[scan_led] != drawn[scan_led])
                         state <= SETUP;
                     else

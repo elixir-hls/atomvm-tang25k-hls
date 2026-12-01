@@ -18,6 +18,51 @@ end
 
 デモの `rotate_leds/2` は点灯マスクを回路の状態として保持します。`6` を押すと `1 → 2 → 4` と変わり、`4` では逆順に進みます。デモは最大 32 灯で、状態は初期値 `1` の `u32` です。出力ブロックは `u64` を受け取れるので、別の回路から最大 60 灯を制御できます。LCD 描画は出力レジスタの各ビットを信号レベルとして読み取り、変化した窓を更新します。列は 1〜10、行は 1〜6 を指定できます。オプション省略時は 8 列 × 1 行です。
 
+## 部品を配置して端子にする
+
+`parts:` に部品名、`kind:` に種類、`cell: {列, 行}` にグリッド座標を指定します。
+セルは 48 × 48 px で、左上が `{0, 0}`、右下のセルが `{9, 5}` です。
+ピクセル単位で置くときは `at: {x, y}` を使えます。部品ごとにどちらか一方を指定します。
+最大 32 部品を宣言でき、画面外や重複する領域はコンパイル時に検出されます。
+
+| 種類 | 回路側の端子 | 動作 |
+| --- | --- | --- |
+| `:push` | `input(name)` → `u1` | タッチ中は 1、離すと 0 |
+| `:slide` | `input(name)` → `u1` | タッチするたびに ON/OFF が切り替わり、離しても保持 |
+| `:led` | `output(name)` ← `u1` | 1 で点灯 |
+| `:seven_seg` | `output(name)` ← `u8` | ビット 0〜7 が順に a〜g、dp。各ビットが 1 で点灯 |
+
+```elixir
+use EHLS,
+  blocks: [
+    {EHLS.VirtualPanel,
+     parts: [
+       lamp: [kind: :led, cell: {2, 1}],
+       start: [kind: :push, cell: {2, 4}],
+       mode: [kind: :slide, cell: {7, 4}],
+       digit: [kind: :seven_seg, cell: {4, 1}]
+     ]},
+    {EHLS.GPIO, out: [pmod_mode: "j5:3"]}
+  ]
+
+definstance panel_io do
+  input(:start) |> output(:lamp)
+  input(:mode) |> output(:pmod_mode)
+end
+```
+
+[混在配置のデモ](../../examples/lib/virtual_parts_demo.ex)はスライドの状態を
+PMODとLEDに出し、`defhls` で7セグのパターンを作ります。タッチの入力は
+システムクロック領域の値として公開され、描画とタッチ読取はFPGAが行います。
+このデモには値配線に対応した Elixir HLS が必要です。
+
+```sh
+cd examples
+export EHLS_BLOCKS=../blocks/virtual-panel
+../scripts/build_kernel.sh lib/virtual_parts_demo.ex
+../scripts/build_soc.sh
+```
+
 ## ビルドと実機での確認
 
 デモをビルドするには、`defhls` のパターンで整数のモジュール属性を使える Elixir HLS が必要です。リポジトリのルートから、標準の HLS ビルド手順を実行します。
@@ -37,6 +82,7 @@ SRAM にロードするとパイプラインがリセットから動きます。
 ```sh
 bash blocks/virtual-panel/test/run.sh
 bash blocks/virtual-panel/test/run.sh grid
+bash blocks/virtual-panel/test/parts.sh
 ```
 
 Icarus Verilog で初期化、全画面と LED 窓の座標・画素列、SPI の区切り、複数点灯と全消灯を確認します。行列配置と将来のタッチ入力は [設計書](docs/design.md) を参照してください。

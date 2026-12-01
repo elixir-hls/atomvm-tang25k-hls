@@ -12,7 +12,7 @@ module panel_tb;
         .LED_COUNT(`LED_COUNT), .LED_X(`LED_X), .LED_Y(`LED_Y),
         .ART_WORDS(`ART_WORDS), .OFF_START(`OFF_START), .ON_START(`ON_START)
     ) dut (
-        .clk(clk), .rst(rst), .led_levels(led_levels),
+        .clk(clk), .rst(rst), .pause(1'b0), .led_levels(led_levels),
         .sclk(sclk), .mosi(mosi), .lcd_cs_n(cs_n), .lcd_dc(dc), .lcd_rst_n(lcd_rst_n)
     );
 
