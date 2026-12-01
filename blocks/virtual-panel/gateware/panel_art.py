@@ -98,15 +98,84 @@ SEGMENTS = (
     (11, 4, 24, 4), (35, 8, 4, 14), (35, 26, 4, 14), (11, 40, 24, 4),
     (7, 26, 4, 14), (7, 8, 4, 14), (11, 22, 24, 4), (41, 40, 4, 4),
 )
+COMPACT_SEGMENTS = (
+    (13, 2, 20, 4), (33, 6, 4, 10), (33, 20, 4, 10), (13, 30, 20, 4),
+    (9, 20, 4, 10), (9, 6, 4, 10), (13, 16, 20, 4), (40, 30, 4, 4),
+)
+LABEL_TOP = 39
+
+# Five-bit rows of a 5 × 7 font, from top to bottom.
+GLYPHS = {
+    "A": (14, 17, 17, 31, 17, 17, 17),
+    "B": (30, 17, 17, 30, 17, 17, 30),
+    "C": (14, 17, 16, 16, 16, 17, 14),
+    "D": (30, 17, 17, 17, 17, 17, 30),
+    "E": (31, 16, 16, 30, 16, 16, 31),
+    "F": (31, 16, 16, 30, 16, 16, 16),
+    "G": (14, 17, 16, 23, 17, 17, 15),
+    "H": (17, 17, 17, 31, 17, 17, 17),
+    "I": (14, 4, 4, 4, 4, 4, 14),
+    "J": (7, 2, 2, 2, 2, 18, 12),
+    "K": (17, 18, 20, 24, 20, 18, 17),
+    "L": (16, 16, 16, 16, 16, 16, 31),
+    "M": (17, 27, 21, 21, 17, 17, 17),
+    "N": (17, 25, 21, 19, 17, 17, 17),
+    "O": (14, 17, 17, 17, 17, 17, 14),
+    "P": (30, 17, 17, 30, 16, 16, 16),
+    "Q": (14, 17, 17, 17, 21, 18, 13),
+    "R": (30, 17, 17, 30, 20, 18, 17),
+    "S": (15, 16, 16, 14, 1, 1, 30),
+    "T": (31, 4, 4, 4, 4, 4, 4),
+    "U": (17, 17, 17, 17, 17, 17, 14),
+    "V": (17, 17, 17, 17, 17, 10, 4),
+    "W": (17, 17, 17, 21, 21, 21, 10),
+    "X": (17, 17, 10, 4, 10, 17, 17),
+    "Y": (17, 17, 10, 4, 4, 4, 4),
+    "Z": (31, 1, 2, 4, 8, 16, 31),
+    "0": (14, 17, 19, 21, 25, 17, 14),
+    "1": (4, 12, 4, 4, 4, 4, 14),
+    "2": (14, 17, 1, 2, 4, 8, 31),
+    "3": (30, 1, 1, 14, 1, 1, 30),
+    "4": (2, 6, 10, 18, 31, 2, 2),
+    "5": (31, 16, 16, 30, 1, 1, 30),
+    "6": (14, 16, 16, 30, 17, 17, 14),
+    "7": (31, 1, 2, 4, 8, 8, 8),
+    "8": (14, 17, 17, 14, 17, 17, 14),
+    "9": (14, 17, 17, 15, 1, 1, 14),
+    " ": (0, 0, 0, 0, 0, 0, 0),
+    "-": (0, 0, 0, 31, 0, 0, 0),
+    "_": (0, 0, 0, 0, 0, 0, 31),
+    ".": (0, 0, 0, 0, 0, 6, 6),
+}
+
+
+def part_height(parts):
+    return 36 if any(part.get("label") for part in parts) else LENS_SIZE
+
+
+def paint_label(pixels, part):
+    label = part.get("label", "")
+    if not label:
+        return
+    left = part["x"] + (LENS_SIZE - (6 * len(label) - 1)) // 2
+    for index, char in enumerate(label):
+        for dy, row in enumerate(GLYPHS[char]):
+            offset = (part["y"] + LABEL_TOP + dy) * WIDTH + left + 6 * index
+            for dx in range(5):
+                if row & (16 >> dx):
+                    pixels[offset + dx] = (220, 233, 244)
+
+
 STYLES = {"led": 0, "push": 1, "slide": 2, "seven_seg": 3}
 
 
-def part_windows(part):
+def part_windows(part, height=LENS_SIZE):
     x, y = part["x"], part["y"]
     style = STYLES[part["kind"]]
     if part["kind"] == "seven_seg":
-        return [(x + dx, y + dy, w, h, style) for dx, dy, w, h in SEGMENTS]
-    return [(x, y, LENS_SIZE, LENS_SIZE, style)]
+        segments = SEGMENTS if height == LENS_SIZE else COMPACT_SEGMENTS
+        return [(x + dx, y + dy, w, h, style) for dx, dy, w, h in segments]
+    return [(x, y, LENS_SIZE, height, style)]
 
 
 def switch_pixel(x, y, style, lit):
@@ -131,10 +200,26 @@ def switch_pixel(x, y, style, lit):
 
 def build_parts_art(output, parts):
     layout = [(part["x"], part["y"]) for part in parts]
-    images = [background(layout)]
-    images += [[lens(x, y, lit) for y in range(48) for x in range(48)] for lit in (False, True)]
-    images += [[switch_pixel(x, y, style, lit) for y in range(48) for x in range(48)]
-               for style in (1, 2) for lit in (False, True)]
+    pixels = background(layout)
+    for part in parts:
+        paint_label(pixels, part)
+
+    height = part_height(parts)
+    images = [pixels]
+    for style in range(3):
+        for lit in (False, True):
+            image = []
+            for y in range(height):
+                source_y = (y + 0.5) * LENS_SIZE / height - 0.5
+                for x in range(LENS_SIZE):
+                    # Keep circular widgets round in a shorter window.
+                    source_x = x if style == 2 else (x - 23.5) * LENS_SIZE / height + 23.5
+                    if style == 0:
+                        pixel = lens(source_x, source_y, lit)
+                    else:
+                        pixel = switch_pixel(source_x, source_y, style, lit)
+                    image.append(pixel)
+            images.append(image)
     words, starts = [], []
     for pixels in images:
         starts.append(len(words))

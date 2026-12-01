@@ -33,7 +33,7 @@ defmodule EHLS.VirtualPanel do
 
     placed =
       Enum.map(parts, fn {name, opts} ->
-        opts = Keyword.validate!(opts, [:kind, :at, :cell])
+        opts = Keyword.validate!(opts, [:kind, :at, :cell, :label])
         kind = Keyword.fetch!(opts, :kind)
 
         unless kind in [:led, :push, :slide, :seven_seg] do
@@ -41,7 +41,13 @@ defmodule EHLS.VirtualPanel do
         end
 
         {x, y} = part_position!(name, opts)
-        %{name: name, kind: kind, x: x, y: y}
+        label = Keyword.get(opts, :label, "")
+
+        unless is_binary(label) and Regex.match?(~r/\A[A-Za-z0-9 _.-]{0,8}\z/, label) do
+          raise ArgumentError, "VirtualPanel #{name}: label must be at most 8 ASCII letters, digits, spaces, underscores, hyphens or periods"
+        end
+
+        %{name: name, kind: kind, x: x, y: y, label: String.upcase(label)}
       end)
 
     for {left, i} <- Enum.with_index(placed), right <- Enum.drop(placed, i + 1),

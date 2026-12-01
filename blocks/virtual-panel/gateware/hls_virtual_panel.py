@@ -7,7 +7,7 @@ from litex.gen import LiteXModule
 from litex.soc.interconnect import stream
 from migen import Cat, ClockSignal, Constant, If, Instance, Mux, ResetSignal, Signal
 
-from panel_art import LENS_SIZE, build_art, build_parts_art, grid_layout, pack, part_windows, raw_bounds
+from panel_art import LENS_SIZE, build_art, build_parts_art, grid_layout, pack, part_height, part_windows, raw_bounds
 
 RTL = Path(__file__).resolve().parent / "rtl"
 LAYOUT = grid_layout(8, 1)
@@ -33,9 +33,10 @@ class PanelHardware(LiteXModule):
             self.inputs = {part["name"]: switch_levels[i] for i, part in enumerate(switches)}
             signals = []
             windows = []
+            height = part_height(PARTS)
             for part in PARTS:
                 name = part["name"]
-                drawing = part_windows(part)
+                drawing = part_windows(part, height)
                 windows.extend(drawing)
                 if name in self.inputs:
                     signals.append(self.inputs[name])
