@@ -12,6 +12,7 @@
 #   EHLS_BLOCKS=atomvm_tang25k_usb_host:atomvm_tang25k_i2s      # ':'-separated
 #   EHLS_BLOCKS=..:../../atomvm-tang25k-usb-host                 # directories
 #   GW_PLACE=1
+#   GW_SDP36=1                                                   # 32/36-bit block RAMs kept whole
 _HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_DIR="$(cd "${APP_DIR:-$PWD}" && pwd)"
 if [ -f "$APP_DIR/hls.env" ]; then
@@ -27,6 +28,7 @@ hls_dep() { echo "$EHLS_DEPS" | awk -v n="$1" '$1 == n { print $2 }'; }
 # Gowin placement / routing algorithms (gateware/soc.py), from the environment or hls.env
 if [ -n "${GW_PLACE:-}" ]; then export GW_PLACE; fi
 if [ -n "${GW_ROUTE:-}" ]; then export GW_ROUTE; fi
+if [ -n "${GW_SDP36:-}" ]; then export GW_SDP36; fi
 # block packages (EHLS.Blocks): absolute roots, for gateware/soc.py too
 _pkgs=()
 for _p in ${EHLS_BLOCKS:+${EHLS_BLOCKS//:/ }}; do
