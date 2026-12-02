@@ -14,6 +14,8 @@ defmodule AtomVMTang25KHLS.Target do
   | `pack` | build_ex.sh (the start module) | lib/ or the generated Erlang changed |
 
   The application's options, in `config :elixir_hls`: `gowin: [place: n, route: n]` (GW_PLACE / GW_ROUTE),
+  `gowin: [sdp36: true]` (GW_SDP36: 32/36-bit block RAMs kept whole, not two of 16/18 bits each as Gowin's place and
+  route makes them by default; the Tang Primer 25K's core voltage, 0.9 V, allows it),
   `blocks: [:atomvm_tang25k_i2s, ...]` (the block packages; default: every dependency that depends on elixir-hls,
   the target and its base left out). An `hls.env` in the application is still read by the scripts, after these.
 
@@ -283,7 +285,8 @@ defmodule AtomVMTang25KHLS.Target do
   end
 
   defp gowin_env(opts) do
-    for {k, var} <- [place: "GW_PLACE", route: "GW_ROUTE"], v = opts[k], v != nil, do: {var, to_string(v)}
+    for({k, var} <- [place: "GW_PLACE", route: "GW_ROUTE"], v = opts[k], v != nil, do: {var, to_string(v)}) ++
+      if(opts[:sdp36], do: [{"GW_SDP36", "1"}], else: [])
   end
 
   defp exe(name), do: if(System.find_executable(name), do: :ok, else: {:error, "#{name} not on PATH"})
