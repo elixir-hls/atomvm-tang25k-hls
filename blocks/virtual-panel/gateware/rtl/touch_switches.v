@@ -9,8 +9,10 @@ module touch_switches #(
     output wire [COUNT-1:0] levels
 );
     reg [COUNT-1:0] pushes, slides, previous_hit;
-    reg previous_down, held;
+    reg previous_down, older_down, held;
+    reg [COUNT-1:0] previous_push_hit, older_push_hit;
     wire [COUNT-1:0] hit;
+    wire [COUNT-1:0] push_hit = down ? hit & ~SLIDES : 0;
     assign levels = pushes | slides;
 
     genvar i;
@@ -25,23 +27,27 @@ module touch_switches #(
             slides <= 0;
             previous_hit <= 0;
             previous_down <= 0;
+            older_down <= 0;
+            previous_push_hit <= 0;
+            older_push_hit <= 0;
             held <= 0;
         end else if (sample_valid) begin
             previous_hit <= hit;
             previous_down <= down;
-            if (down && previous_down && hit == previous_hit) begin
-                if (!held) begin
-                    held <= 1;
-                    slides <= slides ^ (hit & SLIDES);
-                    pushes <= hit & ~SLIDES;
-                end else begin
-                    // Sliding away releases a push button. A slide switch
-                    // toggles at most once until the next physical contact.
-                    pushes <= pushes & hit;
-                end
-            end else if (!down && !previous_down) begin
+            older_down <= previous_down;
+            previous_push_hit <= push_hit;
+            older_push_hit <= previous_push_hit;
+
+            // Two hits assert a push; three misses release it.
+            pushes <= (push_hit & previous_push_hit) |
+                      (pushes & (push_hit | previous_push_hit | older_push_hit));
+
+            if (!held && down && previous_down && hit == previous_hit) begin
+                held <= 1;
+                slides <= slides ^ (hit & SLIDES);
+            end else if (!down && !previous_down && !older_down) begin
+                // A momentary pressure dropout does not re-arm the toggle.
                 held <= 0;
-                pushes <= 0;
             end
         end
     end

@@ -8,7 +8,7 @@ module panel_tb;
     wire sclk, mosi, cs_n, dc, lcd_rst_n;
     localparam LAST = `LED_COUNT - 1;
     virtual_led_panel #(
-        .TICKS_PER_MS(1), .SPI_HALF_PERIOD(1), .ART_FILE("panel_art.mem"),
+        .ART_FILE("panel_art.mem"),
         .LED_COUNT(`LED_COUNT), .LED_X(`LED_X), .LED_Y(`LED_Y),
         .ART_WORDS(`ART_WORDS), .OFF_START(`OFF_START), .ON_START(`ON_START)
     ) dut (

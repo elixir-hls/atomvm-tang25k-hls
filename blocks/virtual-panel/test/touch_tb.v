@@ -34,7 +34,7 @@ module touch_tb;
         bits = bits + 1;
     end
 
-    xpt2046_poll #(.HALF_PERIOD(2), .INTERVAL(500)) poll (
+    xpt2046_poll poll (
         .clk(clk), .rst(rst), .grant(grant), .miso(miso), .request(request),
         .cs_n(cs_n), .sclk(sclk), .mosi(mosi), .sample_valid(sample_valid),
         .down(down), .raw_x(raw_x), .raw_y(raw_y)
@@ -61,6 +61,15 @@ module touch_tb;
         end
     endtask
 
+    task expect_samples(input integer count, input [1:0] value);
+        repeat (count) begin
+            @(posedge sample_valid);
+            repeat (2) @(negedge clk);
+            if (levels !== value)
+                $fatal(1, "switch changed during continued touch: %b, expected %b", levels, value);
+        end
+    endtask
+
     initial begin
         repeat (3) @(negedge clk);
         rst = 0;
@@ -68,13 +77,26 @@ module touch_tb;
         if (!request || !cs_n) $fatal(1, "touch must wait for an idle LCD");
         grant = 1;
         expect_level(2'b01);
+        pressure = 0;
+        expect_samples(2, 2'b01);
+        pressure = 120;
+        expect_samples(2, 2'b01);
+        x = 250;
+        expect_samples(2, 2'b01);
+        x = 150;
+        expect_samples(3, 2'b01);
         x = 250;
         expect_level(2'b00);
+        x = 150;
+        expect_level(2'b01);
         pressure = 0;
         expect_level(2'b00);
         x = 350;
         pressure = 100;
         expect_level(2'b10);
+        pressure = 0;
+        expect_samples(2, 2'b10);
+        pressure = 100;
         expect_level(2'b10);
         pressure = 0;
         expect_level(2'b10);
@@ -84,5 +106,5 @@ module touch_tb;
         $finish;
     end
 
-    initial #200000 $fatal(1, "timeout");
+    initial #300000 $fatal(1, "timeout");
 endmodule

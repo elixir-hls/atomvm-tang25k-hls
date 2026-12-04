@@ -9,7 +9,6 @@ module part_windows_tb;
 
     // Each synthetic sprite is a single run with a distinct color.
     virtual_led_panel #(
-        .TICKS_PER_MS(1), .SPI_HALF_PERIOD(1), .SPI_GAP(1),
         .LED_COUNT(3), .POSITION_BITS(2), .ART_FILE("test_parts.mem"), .ART_WORDS(12),
         .LED_X({9'd300, 9'd100, 9'd211}), .LED_Y({9'd190, 9'd190, 9'd60}),
         .WIDTHS({6'd48, 6'd48, 6'd24}), .HEIGHTS({6'd48, 6'd48, 6'd4}),

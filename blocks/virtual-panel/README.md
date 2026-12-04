@@ -80,12 +80,16 @@ openFPGALoader -c ft2232 build/soc/gateware/sipeed_tang_primer_25k.fs
 
 SRAM にロードするとパイプラインがリセットから動きます。Dock の USB-A に Boot Keyboard を接続し、上段またはテンキーの `4` で逆順、`6` で順方向に 1 個ずつ移動します。先頭で `4` を押すと末尾に、末尾で `6` を押すと先頭に戻ります。HID が押下の変化を送るため、長押しでの繰り返しは起きません。
 
+LCD の待ち時間、SPI の分周、タッチのポーリング周期、画像 ROM のアドレス幅は、ボードのクロックとパネル構成からビルド時に決まります。パネルのビルド処理がこれらを EHLS のモジュール属性に渡すため、ビット幅最適化に対応した EHLS は関連する状態レジスタの幅を自動で縮めます。
+
 ## シミュレーション
 
 ```sh
+bash blocks/virtual-panel/test/spi_word_ehls.sh
+bash blocks/virtual-panel/test/run.sh compare
 bash blocks/virtual-panel/test/run.sh
 bash blocks/virtual-panel/test/run.sh grid
 bash blocks/virtual-panel/test/parts.sh
 ```
 
-Icarus Verilog で初期化、全画面と LED 窓の座標・画素列、SPI の区切り、複数点灯と全消灯を確認します。行列配置と将来のタッチ入力は [設計書](docs/design.md) を参照してください。
+LCD の描画・SPI、タッチ読み取りとスイッチ判定は Elixir HLS で記述し、LiteX のビルド時に CIRCT で Verilog を生成します。テストには Elixir HLS のチェックアウトと `CIRCT_BIN` が必要です。テスト用のチェックアウトは `EHLS_SOURCE` で指定できます。Icarus Verilog で送信器のタイミング、初期化、画面と LED 窓の座標・画素列、複数点灯と全消灯を確認します。[設計書](docs/design.md)

@@ -7,6 +7,8 @@ from litex.gen import LiteXModule
 from litex.soc.interconnect import stream
 from migen import Cat, ClockSignal, Constant, If, Instance, Mux, ResetSignal, Signal
 
+from panel_spi import build_display, build_touch
+
 from panel_art import LENS_SIZE, build_art, build_parts_art, grid_layout, pack, part_height, part_windows, raw_bounds
 
 RTL = Path(__file__).resolve().parent / "rtl"
@@ -62,6 +64,10 @@ class PanelHardware(LiteXModule):
         platform.add_extension([("virtual_panel", 0, *io, IOStandard("LVCMOS33"))])
         pads = platform.request("virtual_panel")
 
+        build = Path(os.environ.get("OUT", "build")).resolve()
+        build.mkdir(parents=True, exist_ok=True)
+        generated = build / "virtual_panel_rtl"
+
         lcd_idle, lcd_sclk, lcd_mosi, touch_request = Signal(), Signal(), Signal(), Signal()
         if switches:
             tp_sclk, tp_mosi, sample_valid, down = Signal(), Signal(), Signal(), Signal()
@@ -78,8 +84,7 @@ class PanelHardware(LiteXModule):
             }
             self.specials += [
                 Instance(
-                    "xpt2046_poll", p_HALF_PERIOD=max(1, (frequency + 2_999_999) // 3_000_000),
-                    p_INTERVAL=max(1, frequency // 200),
+                    "xpt2046_poll",
                     i_clk=ClockSignal(), i_rst=ResetSignal(), i_grant=lcd_idle,
                     i_miso=pads.miso, o_request=touch_request, o_cs_n=pads.touch_cs_n,
                     o_sclk=tp_sclk, o_mosi=tp_mosi, o_sample_valid=sample_valid,
@@ -92,19 +97,21 @@ class PanelHardware(LiteXModule):
                     i_down=down, i_raw_x=raw_x, i_raw_y=raw_y, o_levels=switch_levels, **limits,
                 ),
             ]
-            for name in ("xpt2046_poll.v", "touch_switches.v"):
-                platform.add_source(str(RTL / name))
+            for source in build_touch(
+                    generated, half_period=max(1, (frequency + 2_999_999) // 3_000_000),
+                    poll_interval=max(1, frequency // 200)):
+                platform.add_source(str(source))
         else:
             self.comb += [pads.touch_cs_n.eq(1), touch_request.eq(0),
                           pads.sclk.eq(lcd_sclk), pads.mosi.eq(lcd_mosi)]
 
-        build = Path(os.environ.get("OUT", "build")).resolve()
-        build.mkdir(parents=True, exist_ok=True)
         art = build / "virtual_panel_art.mem"
         count, starts = build_parts_art(art, PARTS) if PARTS else build_art(art, LAYOUT)
         platform.add_verilog_include_path(str(RTL))
-        for name in ("virtual_led_panel.v", "lcd_spi_word.v"):
-            platform.add_source(str(RTL / name))
+        for source in build_display(
+                generated, ticks_per_ms=frequency // 1000,
+                spi_half_period=max(1, (frequency + 24_999_999) // 25_000_000), art_words=count):
+            platform.add_source(str(source))
 
         slots = len(windows)
         geometry = {
@@ -116,8 +123,6 @@ class PanelHardware(LiteXModule):
             "virtual_led_panel", p_ART_FILE=str(art), p_ART_WORDS=count,
             p_SPRITES=Constant(pack(starts[1:], 16), 128),
             p_LED_COUNT=slots, p_POSITION_BITS=max(1, (slots - 1).bit_length()),
-            p_TICKS_PER_MS=frequency // 1000,
-            p_SPI_HALF_PERIOD=max(1, (frequency + 24_999_999) // 25_000_000),
             i_clk=ClockSignal(), i_rst=ResetSignal(), i_led_levels=levels, i_pause=touch_request,
             o_idle=lcd_idle, o_sclk=lcd_sclk, o_mosi=lcd_mosi,
             o_lcd_cs_n=pads.lcd_cs_n, o_lcd_dc=pads.lcd_dc, o_lcd_rst_n=pads.lcd_rst_n,
