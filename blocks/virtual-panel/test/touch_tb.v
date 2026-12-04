@@ -40,10 +40,7 @@ module touch_tb;
         .down(down), .raw_x(raw_x), .raw_y(raw_y)
     );
 
-    touch_switches #(
-        .COUNT(2), .SLIDES(2'b10), .X_MIN({12'd300, 12'd100}), .X_MAX({12'd400, 12'd200}),
-        .Y_MIN({12'd100, 12'd100}), .Y_MAX({12'd200, 12'd200})
-    ) switches (
+    touch_switches switches (
         .clk(clk), .rst(rst), .sample_valid(sample_valid), .down(down),
         .raw_x(raw_x), .raw_y(raw_y), .levels(levels)
     );

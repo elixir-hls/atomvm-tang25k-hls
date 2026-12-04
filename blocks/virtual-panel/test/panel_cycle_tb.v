@@ -4,9 +4,7 @@ module panel_cycle_tb;
     reg clk = 0, rst = 1;
     wire [5:0] generated, reference;
 
-    virtual_led_panel #(
-        .ART_WORDS(`ART_WORDS), .OFF_START(`OFF_START), .ON_START(`ON_START)
-    ) dut (
+    virtual_led_panel dut (
         .clk(clk), .rst(rst), .pause(1'b0), .led_levels(8'b0),
         .sclk(generated[0]), .mosi(generated[1]), .idle(generated[2]),
         .lcd_cs_n(generated[3]), .lcd_dc(generated[4]), .lcd_rst_n(generated[5])
@@ -25,9 +23,8 @@ module panel_cycle_tb;
         #5; clk = 1;
         #1;
         if (generated !== reference)
-            $fatal(1, "panel signals differ at %0t: EHLS=%b RTL=%b state=%h/%h init=%h/%h word=%h/%h spi_busy=%b start=%b",
-                   $time, generated, reference, dut.state, baseline.state, dut.init_entry, baseline.init_entry,
-                   dut.spi_word, baseline.spi_word, dut.busy, dut.start_spi);
+            $fatal(1, "panel signals differ at %0t: EHLS=%b RTL=%b",
+                   $time, generated, reference);
         #4; clk = 0;
     endtask
 

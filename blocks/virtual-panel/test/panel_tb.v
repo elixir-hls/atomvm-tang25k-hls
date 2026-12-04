@@ -7,11 +7,7 @@ module panel_tb;
     reg [`LED_COUNT-1:0] led_levels = 1;
     wire sclk, mosi, cs_n, dc, lcd_rst_n;
     localparam LAST = `LED_COUNT - 1;
-    virtual_led_panel #(
-        .ART_FILE("panel_art.mem"),
-        .LED_COUNT(`LED_COUNT), .LED_X(`LED_X), .LED_Y(`LED_Y),
-        .ART_WORDS(`ART_WORDS), .OFF_START(`OFF_START), .ON_START(`ON_START)
-    ) dut (
+    virtual_led_panel dut (
         .clk(clk), .rst(rst), .pause(1'b0), .led_levels(led_levels),
         .sclk(sclk), .mosi(mosi), .lcd_cs_n(cs_n), .lcd_dc(dc), .lcd_rst_n(lcd_rst_n)
     );

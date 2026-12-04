@@ -1,4 +1,4 @@
-"""Compile EHLS panel controllers and expose them through the existing RTL ports."""
+"""Compile EHLS panel controllers for the LiteX panel wiring."""
 import argparse
 import json
 import os
@@ -39,7 +39,6 @@ def build_display(output, *, ticks_per_ms, spi_half_period, art_words, spi_gap=3
 
 
 def build_controller(output, source_name, module_name, input_width, output_width, **settings):
-    shim = ROOT / f"{source_name}_portmap.v"
     compiler = Path(os.environ.get("ELIXIR_HLS", ROOT.parents[4] / "elixir-hls")).resolve()
     backend = compiler / "priv/backend/litex"
     if str(backend) not in sys.path:
@@ -83,7 +82,7 @@ def build_controller(output, source_name, module_name, input_width, output_width
         for report in build.glob("*.state.log"):
             (output / report.name).write_bytes(report.read_bytes())
 
-    return [*generated, shim]
+    return generated
 
 
 if __name__ == "__main__":
