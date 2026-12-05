@@ -29,6 +29,9 @@ hls_dep() { echo "$EHLS_DEPS" | awk -v n="$1" '$1 == n { print $2 }'; }
 if [ -n "${GW_PLACE:-}" ]; then export GW_PLACE; fi
 if [ -n "${GW_ROUTE:-}" ]; then export GW_ROUTE; fi
 if [ -n "${GW_SDP36:-}" ]; then export GW_SDP36; fi
+# timing waivers (check_timing.py, run by build_soc.sh), from the environment or hls.env
+if [ -n "${EHLS_TIMING_WAIVE:-}" ]; then export EHLS_TIMING_WAIVE; fi
+if [ -n "${EHLS_MARGIN_WAIVE:-}" ]; then export EHLS_MARGIN_WAIVE; fi
 # block packages (EHLS.Blocks): absolute roots, for gateware/soc.py too
 _pkgs=()
 for _p in ${EHLS_BLOCKS:+${EHLS_BLOCKS//:/ }}; do
@@ -77,16 +80,19 @@ hls_ebin() {
 }
 
 # files of the AtomVM runtime backend, this target, the block packages and the application:
-# hls_files <subdir> <glob>
+# hls_files <subdir> <glob>. The application's are those of <subdir> and its subdirectories (lib/my_app/*.ex, as
+# Mix compiles them); the others' only those of <subdir> itself (their subdirectories hold host-side code: Mix tasks).
 hls_files() {
     local d f
     local dirs=("$EHLS_ATOMVM" "$ROOT" "${PKG_DIRS[@]+"${PKG_DIRS[@]}"}")
-    [ "$APP_DIR" != "$ROOT" ] && dirs+=("$APP_DIR")
     for d in "${dirs[@]}"; do
         for f in "$d/$1"/$2; do
             [ -e "$f" ] && echo "$f"
         done
     done
+    if [ "$APP_DIR" != "$ROOT" ] && [ -d "$APP_DIR/$1" ]; then
+        find "$APP_DIR/$1" -type f -name "$2" | LC_ALL=C sort
+    fi
     return 0
 }
 
