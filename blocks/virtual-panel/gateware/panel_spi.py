@@ -79,7 +79,8 @@ def build_controller(output, source_name, module_name, input_width, output_width
         for name, content in converted.data_files.items():
             data = output / f"{module_name}_{name}"
             data.write_text(content)
-            source = source.replace(f'$readmemh("{name}"', f'$readmemh("{data}"')
+            literal = data.as_posix().replace("\\", "\\\\").replace('"', '\\"')
+            source = source.replace(f'$readmemh("{name}"', f'$readmemh("{literal}"')
         generated[0].write_text(source)
 
         for source in map(Path, sources):
