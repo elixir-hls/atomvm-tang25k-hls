@@ -9,7 +9,7 @@ defmodule EHLS.VirtualPanel.RenderPorts do
   def level_ports(_) do
     %{
       command: %{direction: :in, width: 42, ports: [:command], clock: :sys},
-      pins: %{direction: :out, width: 112, ports: [:pins]}
+      pins: %{direction: :out, width: 80, ports: [:pins]}
     }
   end
 end
@@ -21,7 +21,10 @@ defmodule EHLS.VirtualPanel.Render do
 
   @ticks_per_ms System.fetch_env!("EHLS_PANEL_TICKS_PER_MS") |> String.to_integer()
   @spi_gap_reload System.fetch_env!("EHLS_PANEL_SPI_GAP_RELOAD") |> String.to_integer()
-  @rom_mask System.fetch_env!("EHLS_PANEL_ROM_MASK") |> String.to_integer()
+  # Run-length art: each word is {run - 1 :: u16, RGB565 :: u16}. In block RAM (rom: [:art] below),
+  # read at the address field of the state.
+  @art EHLS.Data.read!(System.fetch_env!("EHLS_PANEL_ART"), width: 32)
+  @rom_mask (1 <<< length(Integer.digits(length(@art) - 1, 2))) - 1
   @reset_delay 50 * @ticks_per_ms - 1
   @wake_delay 150 * @ticks_per_ms - 1
 
@@ -68,7 +71,7 @@ defmodule EHLS.VirtualPanel.Render do
      pair, first_pending, first_pixel, word, cs, dc, reset_n} ::
     {u4, u4, u32, u7, u4, u1, u1, u1, u8, u8, u8, u18, u32, u16, u16, u16,
      u1, u1, u16, u32, u1, u1, u1}) ::
-    {{u4, u7, u4, u1, u1, u1, u8, u8, u8, u32, u1, u1, u32, u1, u1, u1, u1},
+    {{u4, u7, u4, u1, u1, u1, u8, u8, u8, u1, u1, u32, u1, u1, u1, u1},
      {u4, u4, u32, u7, u4, u1, u1, u1, u8, u8, u8, u18, u32, u16, u16, u16,
       u1, u1, u16, u32, u1, u1, u1}} do
     busy = (command &&& 1) == 1
@@ -88,6 +91,7 @@ defmodule EHLS.VirtualPanel.Render do
     more_pixels = phase == @phase_pixel_done and pixels != 1
     draw_done = first_done and background == 0 and booting == 0
     begin_spi = phase == @phase_gap_wait and gap == 0
+    art = Enum.at(@art, address)
 
     next_phase =
       cond do
@@ -134,7 +138,7 @@ defmodule EHLS.VirtualPanel.Render do
 
     next_run =
       cond do
-        phase == @phase_run -> payload >>> 16
+        phase == @phase_run -> art >>> 16
         more_pixels and run != 0 -> run - 1
         true -> run
       end
@@ -168,7 +172,7 @@ defmodule EHLS.VirtualPanel.Render do
     next_window_slot = if phase == @phase_setup, do: if(booting == 1, do: boot_slot, else: scan_slot), else: window_slot
     advance_scan = (phase == @phase_setup and booting == 0) or (phase == @phase_idle and not pause and not changed)
     next_scan = if advance_scan, do: if(scan_last, do: 0, else: scan_slot + 1), else: scan_slot
-    next_color = if phase == @phase_run, do: payload &&& 0xFFFF, else: color
+    next_color = if phase == @phase_run, do: art &&& 0xFFFF, else: color
     next_pending = if phase == @phase_setup, do: 0, else: if(phase == @phase_pixel, do: 1 - first_pending, else: first_pending)
     next_first = if phase == @phase_pixel and first_pending == 0, do: color, else: first_pixel
     next_reset = if phase == @phase_reset_start, do: 0, else: if(phase == @phase_reset_wait and delay == 0, do: 1, else: reset_n)
@@ -176,7 +180,7 @@ defmodule EHLS.VirtualPanel.Render do
     mark_drawn = if draw_done, do: 1, else: 0
 
     {{next_phase, next_init, next_window, next_background, next_booting, next_on,
-      next_boot_slot, next_window_slot, next_scan, next_address, start, next_pair,
+      next_boot_slot, next_window_slot, next_scan, start, next_pair,
       next_word, next_cs, next_dc, next_reset, mark_drawn},
      {next_phase, next_resume, next_delay, next_init, next_window, next_background, next_booting, next_on,
       next_boot_slot, next_window_slot, next_scan, next_pixels, next_address, next_run, next_color, next_gap,
@@ -187,7 +191,7 @@ defmodule EHLS.VirtualPanel.Render do
     input(:command)
     |> to_clocked(:sys)
     |> transform({14, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1}, &step/2,
-      initial: {14, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0})
+      rom: [:art], initial: {14, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0})
     |> output(:pins)
   end
 end

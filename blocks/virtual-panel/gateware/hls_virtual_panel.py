@@ -94,15 +94,14 @@ class PanelHardware(LiteXModule):
                           pads.sclk.eq(lcd_sclk), pads.mosi.eq(lcd_mosi)]
 
         art = build / "virtual_panel_art.mem"
-        count, starts = build_parts_art(art, PARTS) if PARTS else build_art(art, LAYOUT)
+        _, starts = build_parts_art(art, PARTS) if PARTS else build_art(art, LAYOUT)
         for source in build_display(
                 generated, ticks_per_ms=frequency // 1000,
-                spi_half_period=max(1, (frequency + 24_999_999) // 25_000_000), art_words=count):
+                spi_half_period=max(1, (frequency + 24_999_999) // 25_000_000), art=art):
             platform.add_source(str(source))
 
-        words = [int(word, 16) for word in art.read_text().splitlines()]
         self.submodules.display = DisplayWiring(
-            windows, starts[1:], words, levels, touch_request, lcd_idle, lcd_sclk, lcd_mosi,
+            windows, starts[1:], levels, touch_request, lcd_idle, lcd_sclk, lcd_mosi,
             pads.lcd_cs_n, pads.lcd_dc, pads.lcd_rst_n,
         )
 

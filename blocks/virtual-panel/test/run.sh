@@ -8,7 +8,7 @@ export PYTHONPATH="$root/gateware${PYTHONPATH:+:$PYTHONPATH}"
 read -r count off on leds x_lut y_lut < <(python3 "$root/test/wiring.py" "${1:-default}")
 rtl="$root/gateware/rtl"
 export ELIXIR_HLS="${EHLS_SOURCE:-${ELIXIR_HLS:-$root/../../../elixir-hls}}"
-python3 "$root/gateware/panel_spi.py" "$work/spi" display --ticks-per-ms 1 --spi-half-period 1 --art-words "$count" --spi-gap 2
+python3 "$root/gateware/panel_spi.py" "$work/spi" display --ticks-per-ms 1 --spi-half-period 1 --art "$work/panel_art.mem" --spi-gap 2
 if [ "${1:-}" = compare ]; then
     sed -e 's/module virtual_led_panel /module virtual_led_panel_reference /' \
         -e 's/lcd_spi_word #/lcd_spi_word_reference #/' "$rtl/virtual_led_panel.v" > reference.v

@@ -24,18 +24,16 @@ def signals(*ports):
     return [Signal(width, name=name) for name, width in ports]
 
 
-def write_display(windows, sprites, art):
+def write_display(windows, sprites):
     ports = signals(("led_levels", len(windows)), ("pause", 1), ("idle", 1), ("sclk", 1),
                     ("mosi", 1), ("lcd_cs_n", 1), ("lcd_dc", 1), ("lcd_rst_n", 1))
-    write_top("virtual_led_panel", DisplayWiring(windows, sprites, art, *ports), ports)
+    write_top("virtual_led_panel", DisplayWiring(windows, sprites, *ports), ports)
 
 
 def write_grid(layout):
     count, (_, off, on) = build_art("panel_art.mem", layout)
-    with open("panel_art.mem") as mem:
-        words = [int(line, 16) for line in mem]
     windows = [(x, y, LENS_SIZE, LENS_SIZE, 0) for x, y in layout]
-    write_display(windows, [off, on], words)
+    write_display(windows, [off, on])
     bits = 9 * len(layout)
     print(count, off, on, len(layout), *(f"{bits}'h{pack_axis(layout, axis):x}" for axis in (0, 1)))
 
@@ -55,6 +53,8 @@ elif mode == "parts":
     windows = [(211, 60, 24, 4, 3), (100, 190, 48, 48, 1), (300, 190, 48, 48, 2)]
     words = [0xffff0000, 0xffff0000, (153600 - 2 * 65536 - 1) << 16]
     words += [0xffff0000 | color for color in range(3, 12)]
-    write_display(windows, list(range(3, 11)), words)
+    with open("panel_art.mem", "w") as mem:
+        mem.writelines(f"{word:08x}\n" for word in words)
+    write_display(windows, list(range(3, 11)))
 else:
     write_grid(grid_layout(3, 2) if mode == "grid" else DEFAULT_LAYOUT)

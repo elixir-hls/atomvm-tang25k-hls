@@ -1,8 +1,8 @@
-"""Connect the generated panel controllers to LiteX signals and the image ROM."""
+"""Connect the generated panel controllers to LiteX signals."""
 from pathlib import Path
 import re
 
-from migen import Array, Case, Cat, ClockSignal, Constant, If, Instance, Memory, Module, Mux, ResetSignal, Signal
+from migen import Array, Case, Cat, ClockSignal, Constant, If, Instance, Module, Mux, ResetSignal, Signal
 
 
 def lcd_spi_word(start, pair, word, busy, sclk, mosi):
@@ -52,26 +52,20 @@ def lcd_init_table():
 
 class DisplayWiring(Module):
     # Phase values exported by the EHLS renderer.
-    INIT, SETUP, WINDOW, RUN, IDLE = 2, 4, 5, 7, 10
+    INIT, SETUP, WINDOW, IDLE = 2, 4, 5, 10
 
-    def __init__(self, windows, sprites, art, levels, pause, idle, sclk, mosi, cs_n, dc, rst_n):
+    def __init__(self, windows, sprites, levels, pause, idle, sclk, mosi, cs_n, dc, rst_n):
         state = Signal(4)
         init_index = Signal(7)
         window_index = Signal(4)
         background, booting, turn_on = Signal(), Signal(), Signal()
         boot_slot, window_slot, scan_slot = (Signal(8) for _ in range(3))
-        art_addr = Signal(32)
         start, pair, busy, mark_drawn = Signal(), Signal(), Signal(), Signal()
         word = Signal(32)
         slot = Signal(8)
         payload = Signal(36)
         drawn = Signal(len(windows))
         displayed = Signal()
-
-        rom = Memory(32, len(art), init=art, name="virtual_panel_art")
-        read = rom.get_port()
-        self.specials += rom, read
-        self.comb += read.adr.eq(art_addr)
 
         last_slot = len(windows) - 1
         led_on = Array(levels[i] for i in range(len(windows)))[scan_slot]
@@ -96,7 +90,6 @@ class DisplayWiring(Module):
                 self.SETUP: payload.eq(Cat(pixels[slot], sprite_start)),
                 self.WINDOW: payload.eq(Cat(x_start[window_slot], x_end[window_slot],
                                             y_start[window_slot], y_end[window_slot])),
-                self.RUN: payload.eq(read.dat_r),
                 "default": payload.eq(0),
             }),
         ]
@@ -110,7 +103,7 @@ class DisplayWiring(Module):
                 i_command=Cat(busy, pause, slot_on, led_on != displayed,
                               boot_slot == last_slot, scan_slot == last_slot, payload),
                 o_pins=Cat(state, init_index, window_index, background, booting, turn_on,
-                           boot_slot, window_slot, scan_slot, art_addr, start, pair, word,
+                           boot_slot, window_slot, scan_slot, start, pair, word,
                            cs_n, dc, rst_n, mark_drawn),
             ),
         ]
