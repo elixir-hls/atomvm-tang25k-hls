@@ -1,4 +1,4 @@
-"""Compile EHLS panel controllers and expose them through the existing RTL ports."""
+"""Compile EHLS panel controllers for the LiteX panel wiring."""
 import argparse
 import json
 import os
@@ -28,18 +28,17 @@ def build_touch(output, *, half_period, poll_interval):
     ]
 
 
-def build_display(output, *, ticks_per_ms, spi_half_period, art_words, spi_gap=32):
-    address_bits = max(1, (art_words - 1).bit_length())
+def build_display(output, *, ticks_per_ms, spi_half_period, art, spi_gap=32):
+    # The renderer reads the art file (hex words) as a table in block RAM.
     return [
         *build_spi_word(output, half_period=spi_half_period),
-        *build_controller(output, "virtual_led_panel", "ehls_virtual_led_panel", 42, 112,
+        *build_controller(output, "virtual_led_panel", "ehls_virtual_led_panel", 42, 80,
                           TICKS_PER_MS=ticks_per_ms, SPI_GAP_RELOAD=spi_gap - 1,
-                          ROM_MASK=(1 << address_bits) - 1),
+                          ART=Path(art).resolve()),
     ]
 
 
 def build_controller(output, source_name, module_name, input_width, output_width, **settings):
-    shim = ROOT / f"{source_name}_portmap.v"
     compiler = Path(os.environ.get("ELIXIR_HLS", ROOT.parents[4] / "elixir-hls")).resolve()
     backend = compiler / "priv/backend/litex"
     if str(backend) not in sys.path:
@@ -73,7 +72,16 @@ def build_controller(output, source_name, module_name, input_width, output_width
         top.submodules.wiring = LevelWiring(soc, wiring, {provider_name: provider}, build)
         ios = {command, pins, top.cd_sys.clk, top.cd_sys.rst}
         generated = [output / f"{module_name}.v"]
-        generated[0].write_text(str(verilog.convert(top, ios, name=module_name)))
+        converted = verilog.convert(top, ios, name=module_name)
+        source = converted.main_source
+        # A block RAM's initial contents are a data file read with $readmemh. Name it by its
+        # absolute path, since the synthesis tool reads it from its own build directory.
+        for name, content in converted.data_files.items():
+            data = output / f"{module_name}_{name}"
+            data.write_text(content)
+            literal = data.as_posix().replace("\\", "\\\\").replace('"', '\\"')
+            source = source.replace(f'$readmemh("{name}"', f'$readmemh("{literal}"')
+        generated[0].write_text(source)
 
         for source in map(Path, sources):
             target = output / source.name
@@ -83,7 +91,7 @@ def build_controller(output, source_name, module_name, input_width, output_width
         for report in build.glob("*.state.log"):
             (output / report.name).write_bytes(report.read_bytes())
 
-    return [*generated, shim]
+    return generated
 
 
 if __name__ == "__main__":
@@ -99,7 +107,7 @@ if __name__ == "__main__":
     display = modes.add_parser("display")
     display.add_argument("--ticks-per-ms", type=int, required=True)
     display.add_argument("--spi-half-period", type=int, required=True)
-    display.add_argument("--art-words", type=int, required=True)
+    display.add_argument("--art", required=True, help="art ROM file of hex words")
     display.add_argument("--spi-gap", type=int, default=32)
     options = vars(parser.parse_args())
     mode = options.pop("mode")

@@ -5,13 +5,13 @@ from pathlib import Path
 from litex.build.generic_platform import IOStandard, Pins, Subsignal
 from litex.gen import LiteXModule
 from litex.soc.interconnect import stream
-from migen import Cat, ClockSignal, Constant, If, Instance, Mux, ResetSignal, Signal
+from migen import Cat, Constant, If, Mux, Signal
 
 from panel_spi import build_display, build_touch
+from panel_wiring import DisplayWiring, TouchSwitchWiring, xpt2046_poll
 
-from panel_art import LENS_SIZE, build_art, build_parts_art, grid_layout, pack, part_height, part_windows, raw_bounds
+from panel_art import LENS_SIZE, build_art, build_parts_art, grid_layout, part_height, part_windows, raw_bounds
 
-RTL = Path(__file__).resolve().parent / "rtl"
 LAYOUT = grid_layout(8, 1)
 PARTS = []
 
@@ -76,27 +76,15 @@ class PanelHardware(LiteXModule):
                 pads.sclk.eq(Mux(pads.touch_cs_n, lcd_sclk, tp_sclk)),
                 pads.mosi.eq(Mux(pads.touch_cs_n, lcd_mosi, tp_mosi)),
             ]
-            count = len(switches)
-            bounds = [raw_bounds(part) for part in switches]
-            limits = {
-                f"p_{key}": Constant(pack((bound[index] for bound in bounds), 12), 12 * count)
-                for index, key in enumerate(("X_MIN", "X_MAX", "Y_MIN", "Y_MAX"))
-            }
-            self.specials += [
-                Instance(
-                    "xpt2046_poll",
-                    i_clk=ClockSignal(), i_rst=ResetSignal(), i_grant=lcd_idle,
-                    i_miso=pads.miso, o_request=touch_request, o_cs_n=pads.touch_cs_n,
-                    o_sclk=tp_sclk, o_mosi=tp_mosi, o_sample_valid=sample_valid,
-                    o_down=down, o_raw_x=raw_x, o_raw_y=raw_y,
-                ),
-                Instance(
-                    "touch_switches", p_COUNT=count,
-                    p_SLIDES=Constant(pack((part["kind"] == "slide" for part in switches), 1), count),
-                    i_clk=ClockSignal(), i_rst=ResetSignal(), i_sample_valid=sample_valid,
-                    i_down=down, i_raw_x=raw_x, i_raw_y=raw_y, o_levels=switch_levels, **limits,
-                ),
-            ]
+            self.specials += xpt2046_poll(
+                lcd_idle, pads.miso, touch_request, pads.touch_cs_n, tp_sclk, tp_mosi,
+                sample_valid, down, raw_x, raw_y,
+            )
+            self.submodules.touch = TouchSwitchWiring(
+                [raw_bounds(part) for part in switches],
+                [part["kind"] == "slide" for part in switches],
+                sample_valid, down, raw_x, raw_y, switch_levels,
+            )
             for source in build_touch(
                     generated, half_period=max(1, (frequency + 2_999_999) // 3_000_000),
                     poll_interval=max(1, frequency // 200)):
@@ -106,27 +94,15 @@ class PanelHardware(LiteXModule):
                           pads.sclk.eq(lcd_sclk), pads.mosi.eq(lcd_mosi)]
 
         art = build / "virtual_panel_art.mem"
-        count, starts = build_parts_art(art, PARTS) if PARTS else build_art(art, LAYOUT)
-        platform.add_verilog_include_path(str(RTL))
+        _, starts = build_parts_art(art, PARTS) if PARTS else build_art(art, LAYOUT)
         for source in build_display(
                 generated, ticks_per_ms=frequency // 1000,
-                spi_half_period=max(1, (frequency + 24_999_999) // 25_000_000), art_words=count):
+                spi_half_period=max(1, (frequency + 24_999_999) // 25_000_000), art=art):
             platform.add_source(str(source))
 
-        slots = len(windows)
-        geometry = {
-            f"p_{key}": Constant(pack((window[index] for window in windows), bits), bits * slots)
-            for index, (key, bits) in enumerate(
-                (("LED_X", 9), ("LED_Y", 9), ("WIDTHS", 6), ("HEIGHTS", 6), ("STYLES", 2)))
-        }
-        self.specials += Instance(
-            "virtual_led_panel", p_ART_FILE=str(art), p_ART_WORDS=count,
-            p_SPRITES=Constant(pack(starts[1:], 16), 128),
-            p_LED_COUNT=slots, p_POSITION_BITS=max(1, (slots - 1).bit_length()),
-            i_clk=ClockSignal(), i_rst=ResetSignal(), i_led_levels=levels, i_pause=touch_request,
-            o_idle=lcd_idle, o_sclk=lcd_sclk, o_mosi=lcd_mosi,
-            o_lcd_cs_n=pads.lcd_cs_n, o_lcd_dc=pads.lcd_dc, o_lcd_rst_n=pads.lcd_rst_n,
-            **geometry,
+        self.submodules.display = DisplayWiring(
+            windows, starts[1:], levels, touch_request, lcd_idle, lcd_sclk, lcd_mosi,
+            pads.lcd_cs_n, pads.lcd_dc, pads.lcd_rst_n,
         )
 
 

@@ -8,13 +8,7 @@ module part_windows_tb;
     wire sclk, mosi, cs_n, dc, lcd_rst_n;
 
     // Each synthetic sprite is a single run with a distinct color.
-    virtual_led_panel #(
-        .LED_COUNT(3), .POSITION_BITS(2), .ART_FILE("test_parts.mem"), .ART_WORDS(12),
-        .LED_X({9'd300, 9'd100, 9'd211}), .LED_Y({9'd190, 9'd190, 9'd60}),
-        .WIDTHS({6'd48, 6'd48, 6'd24}), .HEIGHTS({6'd48, 6'd48, 6'd4}),
-        .STYLES({2'd2, 2'd1, 2'd3}),
-        .SPRITES({16'd10, 16'd9, 16'd8, 16'd7, 16'd6, 16'd5, 16'd4, 16'd3})
-    ) panel (
+    virtual_led_panel panel (
         .clk(clk), .rst(rst), .pause(1'b0), .led_levels(levels), .sclk(sclk),
         .mosi(mosi), .lcd_cs_n(cs_n), .lcd_dc(dc), .lcd_rst_n(lcd_rst_n)
     );
