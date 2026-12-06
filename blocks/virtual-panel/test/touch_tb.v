@@ -5,7 +5,7 @@ module touch_tb;
     always #5 clk = ~clk;
 
     reg rst = 1, grant = 0;
-    reg [11:0] pressure = 120, x = 150, y = 150;
+    reg [11:0] pressure = 120, x = 1100, y = 2200;
     wire cs_n, sclk, mosi, request, sample_valid, down;
     wire [11:0] raw_x, raw_y;
     wire [1:0] levels;
@@ -34,15 +34,10 @@ module touch_tb;
         bits = bits + 1;
     end
 
-    xpt2046_poll poll (
+    panel_touch panel (
         .clk(clk), .rst(rst), .grant(grant), .miso(miso), .request(request),
         .cs_n(cs_n), .sclk(sclk), .mosi(mosi), .sample_valid(sample_valid),
-        .down(down), .raw_x(raw_x), .raw_y(raw_y)
-    );
-
-    touch_switches switches (
-        .clk(clk), .rst(rst), .sample_valid(sample_valid), .down(down),
-        .raw_x(raw_x), .raw_y(raw_y), .levels(levels)
+        .down(down), .raw_x(raw_x), .raw_y(raw_y), .levels(levels)
     );
 
     task expect_level(input [1:0] value);
@@ -51,7 +46,7 @@ module touch_tb;
             @(negedge clk);
             if (bits != 96 || raw_x !== x || raw_y !== y)
                 $fatal(1, "Incorrect ADC transaction or returned coordinates");
-            @(negedge clk);
+            repeat (3) @(negedge clk);
             if (levels !== value) $fatal(1, "switch levels %b, expected %b", levels, value);
             // Update the simulated ADC before the next transaction.
             wait (cs_n);
@@ -61,7 +56,7 @@ module touch_tb;
     task expect_samples(input integer count, input [1:0] value);
         repeat (count) begin
             @(posedge sample_valid);
-            repeat (2) @(negedge clk);
+            repeat (3) @(negedge clk);
             if (levels !== value)
                 $fatal(1, "switch changed during continued touch: %b, expected %b", levels, value);
         end
@@ -78,17 +73,17 @@ module touch_tb;
         expect_samples(2, 2'b01);
         pressure = 120;
         expect_samples(2, 2'b01);
-        x = 250;
+        x = 1700;
         expect_samples(2, 2'b01);
-        x = 150;
+        x = 1100;
         expect_samples(3, 2'b01);
-        x = 250;
+        x = 1700;
         expect_level(2'b00);
-        x = 150;
+        x = 1100;
         expect_level(2'b01);
         pressure = 0;
         expect_level(2'b00);
-        x = 350;
+        x = 2200;
         pressure = 100;
         expect_level(2'b10);
         pressure = 0;
@@ -103,5 +98,5 @@ module touch_tb;
         $finish;
     end
 
-    initial #300000 $fatal(1, "timeout");
+    initial #50000000 $fatal(1, "timeout");
 endmodule

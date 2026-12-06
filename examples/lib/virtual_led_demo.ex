@@ -3,7 +3,7 @@ defmodule VirtualLedDemo do
   Rotate an LED bitmask using a Dock USB keyboard.
   """
 
-  use EHLS, blocks: [EHLS.HID, {EHLS.VirtualPanel, columns: 8, rows: 3}]
+  use EHLS, blocks: [EHLS.HID, EHLS.VirtualPanel]
 
   # Use the configured LED count to wrap at the last LED.
   @last @hw_block_tables["hls_virtual_panel"].last

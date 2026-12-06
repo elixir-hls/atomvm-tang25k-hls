@@ -1,19 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
-panel="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf -- "$work"' EXIT
 cd "$work"
-export PYTHONPATH="$panel/gateware${PYTHONPATH:+:$PYTHONPATH}"
-python3 "$panel/test/wiring.py" spi
-export ELIXIR_HLS="${EHLS_SOURCE:-${ELIXIR_HLS:-$panel/../../../elixir-hls}}"
-
+source "$root/test/compile.sh"
 sed 's/module lcd_spi_word /module lcd_spi_word_reference /' \
-    "$panel/gateware/rtl/lcd_spi_word.v" > "$work/reference.v"
+    "$root/test/reference/lcd_spi_word.v" > reference.v
 for period in 1 2 5; do
-    python3 "$panel/gateware/panel_spi.py" "$work" spi --half-period "$period"
+    compile_panel '[]' "$((period * 25000000))"
+    python3 "$root/test/wiring.py" "$work/build/hw" spi
+    mapfile -t sources < sources.list
     iverilog -g2012 -s spi_word_tb -Pspi_word_tb.HALF_PERIOD="$period" \
-        -o "$work/sim" "$panel/test/spi_word_tb.v" "$work/reference.v" \
-        "$work/lcd_spi_word.v" "$work/ehls_spi_word.v" "$work"/*.comb.sv
-    vvp "$work/sim"
+        -o sim "$root/test/spi_word_tb.v" reference.v lcd_spi_word.v "${sources[@]}"
+    vvp sim
 done

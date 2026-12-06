@@ -5,7 +5,7 @@
 [デモ](../../examples/lib/virtual_led_demo.ex)では、HID 入力とパネル出力を Elixir HLS で接続します。位置の更新も `defhls` で記述し、入力から描画まで FPGA 内で実行されます。
 
 ```elixir
-use EHLS, blocks: [EHLS.HID, {EHLS.VirtualPanel, columns: 8, rows: 3}]
+use EHLS, blocks: [EHLS.HID, EHLS.VirtualPanel]
 
 definstance keyboard_leds do
   hid_key_events()
@@ -36,17 +36,27 @@ end
 | `:seven_seg` | `output(name)` ← `u8` | ビット 0〜7 が順に a〜g、dp。各ビットが 1 で点灯 |
 
 ```elixir
-use EHLS,
-  blocks: [
+# config/config.exs
+import Config
+
+config :elixir_hls,
+  block_options: [
     {EHLS.VirtualPanel,
      parts: [
        lamp: [kind: :led, cell: {2, 1}],
        start: [kind: :push, cell: {2, 4}, label: "START"],
        mode: [kind: :slide, cell: {7, 4}],
        digit: [kind: :seven_seg, cell: {4, 1}]
-     ]},
-    {EHLS.GPIO, out: [pmod_mode: "j5:3"]}
+     ]}
   ]
+```
+
+パネルの配置はアプリケーションとパネル回路の両方のコンパイルで使うため、
+Mix プロジェクトでは `config :elixir_hls, block_options: ...` に設定します。
+グリッドの `columns:` と `rows:` も同じ方法で指定します。
+
+```elixir
+use EHLS, blocks: [EHLS.VirtualPanel, {EHLS.GPIO, out: [pmod_mode: "j5:3"]}]
 
 definstance panel_io do
   input(:start) |> output(:lamp)
@@ -62,17 +72,19 @@ PMODとLEDに出し、`defhls` で7セグのパターンを作ります。タッ
 ```sh
 cd examples
 export EHLS_BLOCKS=../blocks/virtual-panel
+export EHLS_BLOCK_OPTIONS="$(elixir virtual_panel_options.exs parts)"
 ../scripts/build_kernel.sh lib/virtual_parts_demo.ex
 ../scripts/build_soc.sh
 ```
 
 ## ビルドと実機での確認
 
-デモをビルドするには、`defhls` のパターンで整数のモジュール属性を使える Elixir HLS が必要です。リポジトリのルートから、標準の HLS ビルド手順を実行します。
+デモをビルドするには、パッケージの `circuits/0` と `:sink`、`:port`、`:wire`、`:pins` の端点に対応した Elixir HLS が必要です（確認済みのリビジョンは `0ef21b6`）。Mix プロジェクトを持たないデモは `EHLS_BLOCK_OPTIONS` で配置を渡します。
 
 ```sh
 cd examples
 export EHLS_BLOCKS=../blocks/hid:../blocks/virtual-panel
+export EHLS_BLOCK_OPTIONS="$(elixir virtual_panel_options.exs grid)"
 ../scripts/build_kernel.sh lib/virtual_led_demo.ex
 ../scripts/build_soc.sh
 openFPGALoader -c ft2232 build/soc/gateware/sipeed_tang_primer_25k.fs
@@ -80,9 +92,9 @@ openFPGALoader -c ft2232 build/soc/gateware/sipeed_tang_primer_25k.fs
 
 SRAM にロードするとパイプラインがリセットから動きます。Dock の USB-A に Boot Keyboard を接続し、上段またはテンキーの `4` で逆順、`6` で順方向に 1 個ずつ移動します。先頭で `4` を押すと末尾に、末尾で `6` を押すと先頭に戻ります。HID が押下の変化を送るため、長押しでの繰り返しは起きません。
 
-LCD の待ち時間、SPI の分周、タッチのポーリング周期は、ボードのクロックとパネル構成からビルド時に決まります。パネルのビルド処理がこれらを EHLS のモジュール属性に渡すため、ビット幅最適化に対応した EHLS は関連する状態レジスタの幅を自動で縮めます。
+LCD の待ち時間、SPI の分周、タッチのポーリング周期は、既定のシステムクロック 50 MHz でコンパイルします。SoC の `--sys-clk-freq` を変更する場合は、回路のコンパイル時に `EHLS_PANEL_SYS_CLK_HZ` に同じ周波数を Hz 単位の整数で指定します。
 
-画像はパネルの配置からビルド時に生成され、描画回路の `defhls` の表として `rom:` でブロック RAM に置かれます。表をブロック RAM に置く機能は elixir-hls-dev の 43fc6f7（#151）以降の Elixir HLS が必要です。
+画像はパネルの配置から Elixir で生成し、描画回路の表として `rom:` でブロック RAM に置きます。J6 への割り当ても EHLS パッケージに含まれます。
 
 ## シミュレーション
 

@@ -3,18 +3,20 @@
 ## Elixir HLS で記述したパネル制御
 
 LCD の初期化・描画・RLE の展開・SPI ワード送信、XPT2046 のポーリング、
-プッシュとスライドの状態判定は `gateware/ehls/` のクロック同期 `transform` で記述する。
-LiteX ビルドは各回路を CIRCT で生成する。
-画像 ROM は描画回路の `defhls` の中の表 `@art` で、ビルド時に生成した画像ファイルを
-`EHLS.Data.read!` で読む。描画回路は状態の `address` で `Enum.at(@art, address)` を引き、
+プッシュとスライドの状態判定は `lib/panel_circuits.ex` のクロック同期 `transform` で記述する。
+`lib/panel_art.ex` は配置から画像 ROM、描画窓、タッチの ADC 範囲を計算する。
+描画回路は状態の `address` で `Enum.at(@art, address)` を引き、
 `rom: [:art]` でこの表をブロック RAM に置く。アドレスを更新した次の相（`phase_rom_wait`）で
-1 クロック待ってから、読み出した語を使う。
-`gateware/panel_wiring.py` は Migen で生成回路のポートを接続し、
-配置に応じた描画窓とタッチ座標の判定を扱う。
-シミュレーション用の接続も同じモジュールから生成する。
-`gateware/panel_spi.py` は表の初期値ファイルを生成回路の隣に書き、
-`$readmemh` から絶対パスで参照する。合成ツールは自分のビルドディレクトリで読み込むためである。
-共有 SPI の要求・許可と、パネル側の公開端子は従来の接続を使う。
+1 クロック待ってから、読み出した語を使う。LCD の初期化コマンド表は `@lcd_init` に置く。
+
+`EHLS.VirtualPanel.circuits/0` が実機用回路を指定する。`endpoints/1` の
+`:pins` が Dock J6 の信号、`:wire` が描画・SPI・タッチ間の信号を割り当てる。
+LED グリッドは `:sink` で最新値を保持し、名前付き部品は `:port` でアプリケーションに接続する。
+タッチの要求を受けると、描画回路は現在の窓を完了した境界でポーリングを許可する。
+タッチ用の部品がない場合は TP_CS を High に保ち、LCD が SPI のクロックとデータを駆動する。
+
+LiteX ビルドとシミュレーションは同じ EHLS パッケージを使う。
+比較用の旧 RTL と画像生成コードは `test/reference/` に置く。
 
 `test/spi_word_ehls.sh` は SPI の分周、ビット順、`busy`、送信途中のリセットを元の
 Verilog と照合する。`test/run.sh compare` はパネルの初期化から RGB565 の送信、
@@ -49,7 +51,7 @@ LCD のリセット、初期化、描画およびタッチ読み取りを FPGA �
 
 ## リポジトリ内の配置
 
-仮想パネルは `atomvm-tang25k-hls` の同じリポジトリ内で、`blocks/hid` と並ぶ `blocks/virtual-panel` として実装する。既存のブロック構成に合わせ、ゲートウェアを `gateware/`、表示資産を `gateware/assets/`、シミュレーションを `test/`、HID と組み合わせる実機デモをリポジトリ共通の `examples/lib/` に置く。HLS ターゲットから使う例では、両ブロックをアプリの依存または `EHLS_BLOCKS` に登録する。USB ホストは `blocks/hid` を再利用し、内蔵 USB-A ポートにつき一つだけインスタンス化する。
+仮想パネルは `atomvm-tang25k-hls` の同じリポジトリ内で、`blocks/hid` と並ぶ `blocks/virtual-panel` として実装する。既存のブロック構成に合わせ、回路と画像生成を `lib/`、シミュレーションを `test/`、HID と組み合わせる実機デモをリポジトリ共通の `examples/lib/` に置く。HLS ターゲットから使う例では、両ブロックをアプリの依存または `EHLS_BLOCKS` に登録する。USB ホストは `blocks/hid` を再利用し、内蔵 USB-A ポートにつき一つだけインスタンス化する。
 
 ## 対象ハードウェア
 

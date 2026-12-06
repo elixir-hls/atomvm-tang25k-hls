@@ -4,11 +4,12 @@ module panel_tb;
     reg clk = 0;
     always #5 clk = ~clk;
     reg rst = 1;
-    reg [`LED_COUNT-1:0] led_levels = 1;
+    reg [`LED_COUNT-1:0] led_levels = 0;
+    reg led_valid = 0;
     wire sclk, mosi, cs_n, dc, lcd_rst_n;
     localparam LAST = `LED_COUNT - 1;
     virtual_led_panel dut (
-        .clk(clk), .rst(rst), .pause(1'b0), .led_levels(led_levels),
+        .clk(clk), .rst(rst), .led_valid(led_valid), .led_levels(led_levels),
         .sclk(sclk), .mosi(mosi), .lcd_cs_n(cs_n), .lcd_dc(dc), .lcd_rst_n(lcd_rst_n)
     );
 
@@ -106,7 +107,9 @@ module panel_tb;
         rst = 0;
         wait (packet == 3);
         // LED zero stays lit while the last LED is turned on.
-        @(negedge clk) led_levels[LAST] = 1;
+        @(negedge clk);
+        led_levels = (1 << LAST) | 1;
+        led_valid = 1;
         wait (packet == 3 && index > 11);
         // Change a different level while the last LED is being drawn.
         @(negedge clk) led_levels[0] = 0;
