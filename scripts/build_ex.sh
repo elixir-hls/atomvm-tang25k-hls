@@ -18,10 +18,13 @@ elixirc -pa "$EHLS_EBIN" -pa "$B" -o "$B" $(hls_files lib '*.ex') > /dev/null
 # EHLS.CpuInstance (an instance placed on the CPU), EHLS.CpuLoop (a loop instance: its rounds as Elixir, or the call
 # of its C), EHLS.Server (a process owning an instance), EHLS.PubSub (a process receiving a topic's events) and
 # EHLS.Agent (an agent's state read by its name); the compiler (EHLS.MLIR, EHLS.Pipeline, EHLS.Blocks, the Mix task)
-# runs on the host. EHLS.CpuLoop came with loop instances: an elixir-hls without it is still packed without it
+# runs on the host. EHLS.CpuLoop came with loop instances: an elixir-hls without it is still packed without it.
+# EHLS.Native (the call of a module's C, use EHLS, on: :nif) likewise, only when elixir-hls has it
 cp "$EHLS_EBIN/Elixir.EHLS.beam" "$EHLS_EBIN/Elixir.EHLS.GPIO.beam" "$EHLS_EBIN/Elixir.EHLS.CpuInstance.beam" \
    "$EHLS_EBIN/Elixir.EHLS.Server.beam" "$EHLS_EBIN/Elixir.EHLS.PubSub.beam" "$EHLS_EBIN/Elixir.EHLS.Agent.beam" "$B/"
-[ -f "$EHLS_EBIN/Elixir.EHLS.CpuLoop.beam" ] && cp "$EHLS_EBIN/Elixir.EHLS.CpuLoop.beam" "$B/"
+for m in CpuLoop Native; do
+    if [ -f "$EHLS_EBIN/Elixir.EHLS.$m.beam" ]; then cp "$EHLS_EBIN/Elixir.EHLS.$m.beam" "$B/"; fi
+done
 BEAMS=("$B"/*.beam)
 if [ "${EMU:-0}" != 1 ]; then
     erl -pa "$HOST_DIR/libs/jit/src/beams" -noshell -s jit_precompile -s init stop \
