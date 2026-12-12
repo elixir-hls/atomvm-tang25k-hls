@@ -16,6 +16,8 @@ defmodule AtomVMTang25KHLS.Target do
   The application's options, in `config :elixir_hls`: `gowin: [place: n, route: n]` (GW_PLACE / GW_ROUTE),
   `gowin: [sdp36: true]` (GW_SDP36: 32/36-bit block RAMs kept whole, not two of 16/18 bits each as Gowin's place and
   route makes them by default; the Tang Primer 25K's core voltage, 0.9 V, allows it),
+  `nif_slice_ms: n` (NIF_SLICE_MS: how long the C of a module placed `on: :nif` or of a loop instance runs before it
+  gives its place back, 1 to 1000, `mix ehls.compile --nif-slice-ms`; default 2 ms),
   `blocks: [:atomvm_tang25k_i2s, ...]` (the block packages; default: every dependency that depends on elixir-hls,
   the target and its base left out). An `hls.env` in the application is still read by the scripts, after these.
 
@@ -279,10 +281,15 @@ defmodule AtomVMTang25KHLS.Target do
       [{"APP_DIR", project.root}] ++
         EHLS.Machine.env(project) ++
         gowin_env(project.config[:gowin] || []) ++
+        slice_env(project.config[:nif_slice_ms]) ++
         [{"EHLS_BLOCKS", Enum.join(blocks(project), ":")}] ++ extra_env
 
     EHLS.Build.cmd!(Path.join([@me, "scripts", name]), args, cd: project.root, env: env)
   end
+
+  defp slice_env(nil), do: []
+  defp slice_env(ms) when is_integer(ms) and ms in 1..1000, do: [{"NIF_SLICE_MS", Integer.to_string(ms)}]
+  defp slice_env(ms), do: Mix.raise("config :elixir_hls, nif_slice_ms: #{inspect(ms)}: 1 to 1000 (milliseconds)")
 
   defp gowin_env(opts) do
     for({k, var} <- [place: "GW_PLACE", route: "GW_ROUTE"], v = opts[k], v != nil, do: {var, to_string(v)}) ++

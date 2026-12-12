@@ -18,11 +18,15 @@ for f in $(hls_files lib '*.ex'); do
 done
 FILES=()
 for f in "$@"; do FILES+=("$(realpath "$f")"); done
-ehls_mix ehls.compile --out "$OUT" "${WITH[@]}" "${FILES[@]}"
+# the C's slice: NIF_SLICE_MS (config :elixir_hls, nif_slice_ms:), else elixir-hls' default; the circuits' build takes it
+# too (a loop instance's C on the CPU)
+SLICE=()
+if [ -n "${NIF_SLICE_MS:-}" ]; then SLICE=(--nif-slice-ms "$NIF_SLICE_MS"); fi
+ehls_mix ehls.compile --out "$OUT" "${SLICE[@]+"${SLICE[@]}"}" "${WITH[@]}" "${FILES[@]}"
 # (an application without a defhls function or a module placed as C has nothing to make C of)
 native='on: :nif'
 if [ "${EHLS_CPU:-}" = nif ]; then native='on: :(nif|cpu)'; fi
 if python3 -c 'import json, sys; sys.exit(0 if json.load(open(sys.argv[1])) else 1)' "$OUT/hw/kernels.json" ||
    grep -qE "use EHLS,.*$native" "${FILES[@]}" $(hls_files lib '*.ex'); then  # the packages' modules too
-    ehls_mix ehls.compile --target cpu --out "$OUT" "${WITH[@]}" "${FILES[@]}"
+    ehls_mix ehls.compile --target cpu --out "$OUT" "${SLICE[@]+"${SLICE[@]}"}" "${WITH[@]}" "${FILES[@]}"
 fi
