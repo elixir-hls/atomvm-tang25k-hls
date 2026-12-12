@@ -24,5 +24,8 @@ native='on: :nif'
 if [ "${EHLS_CPU:-}" = nif ]; then native='on: :(nif|cpu)'; fi
 if python3 -c 'import json, sys; sys.exit(0 if json.load(open(sys.argv[1])) else 1)' "$OUT/hw/kernels.json" ||
    grep -qE "use EHLS,.*$native" "${FILES[@]}" $(hls_files lib '*.ex'); then  # the packages' modules too
-    ehls_mix ehls.compile --target cpu --out "$OUT" "${WITH[@]}" "${FILES[@]}"
+    # the C's slice: NIF_SLICE_MS (config :elixir_hls, nif_slice_ms:), else elixir-hls' default
+    SLICE=()
+    if [ -n "${NIF_SLICE_MS:-}" ]; then SLICE=(--nif-slice-ms "$NIF_SLICE_MS"); fi
+    ehls_mix ehls.compile --target cpu --out "$OUT" "${SLICE[@]+"${SLICE[@]}"}" "${WITH[@]}" "${FILES[@]}"
 fi
