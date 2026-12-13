@@ -22,7 +22,7 @@ for backend in ("litex", "gowin"):
     sys.path.insert(0, os.path.join(ELIXIR_HLS, "priv", "backend", backend))
 
 import soc as base_soc   # atomvm-tang25k: AtomVMSoC (applies the board patches on import)
-import gowin_litex       # extra SDC lines from modules (platform.extra_sdc)
+import gowin_litex       # the device backend: extra SDC lines, pin pulls, pads' constraints
 import hls_litex
 
 KERNELS_JSON = os.environ.get("KERNELS_JSON",
@@ -43,7 +43,7 @@ class HLSSoC(base_soc.AtomVMSoC):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, with_dock_gpio=not _uses_board_parts(), **kwargs)
         packages = list(filter(None, os.environ.get("EHLS_BLOCKS", "").split(":")))
-        hls_litex.add_hls(self, os.path.dirname(KERNELS_JSON), packages, pin_pull=gowin_litex.pin_pull)
+        hls_litex.add_hls(self, os.path.dirname(KERNELS_JSON), packages, device=gowin_litex)
         gowin_litex.setup(self)
 
 
