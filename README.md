@@ -71,8 +71,10 @@ mix ehls.console                 # the board's console
 900 KB, with the verify), instead of sending it over the 115200-baud UART on every run (about 10 s per 100 KB).
 A change of the CPU's code only builds the pack again (the circuits' files come out the same, so Gowin does not
 run). The application's options are in `config :elixir_hls`: `target: :tang25k`, `start: MyApp` (else the app's
-name camelized), `gowin: [place: 2]` (GW_PLACE / GW_ROUTE) and `blocks: [...]` (else every dependency that
-depends on elixir-hls). This machine's paths, `GOWIN_HOME`, `UART_PORT`, `ATOMVM_TANG25K`, `ZEPHYR_WORKSPACE`,
+name camelized), `gowin: [place: 2]` (GW_PLACE / GW_ROUTE), `gowin: [sdp36: true]` (32/36-bit block RAMs kept
+whole), `nif_slice_ms: n` (how long the C of a module placed `on: :nif` or of a loop instance runs before AtomVM's
+other processes; elixir-hls' default 2 ms) and `blocks: [...]` (else every dependency that depends on
+elixir-hls); the details in `AtomVMTang25KHLS.Target`. This machine's paths, `GOWIN_HOME`, `UART_PORT`, `ATOMVM_TANG25K`, `ZEPHYR_WORKSPACE`,
 `CIRCT_BIN`, come from the environment, `config :elixir_hls` (kept in a `config/local.exs` not committed),
 `~/.config/ehls/config.exs`, or are found: `~/Gowin_*`, the board's UART in /dev/serial/by-id, the base where
 `mix ehls.setup` set it up (`~/.cache/ehls/atomvm_tang25k-<version>`), `~/zephyrproject`, `hlstool` on `PATH`.
@@ -142,7 +144,8 @@ check and a last line such as `PUSH OK`. Each needs its own SoC: build the kerne
 
 - **Functions and values:** `hello.ex`; `kernel_demo.ex` (a `defhls` on the CPU and as a circuit); `level_demo.ex`
   (instances of levels: a call writes, the result is held); `level_wire_demo.ex` (a level wired into a function in a
-  stream); `level_pin_demo.ex` (a pin's level wired in); `stream_fn_demo.ex` (a stream function on the CPU and in the FPGA).
+  stream); `level_pin_demo.ex` (a pin's level wired in); `stream_fn_demo.ex` (a stream function on the CPU and in the FPGA); `state_memory_demo.ex` (a tuple of the state in the
+  FPGA's memory, `memory: [:hist]`, read whole from the CPU).
 - **Streams:** `join_demo.ex` and `join_graph_demo.ex` (`zip_with`, joins anywhere); `fork_demo.ex` (a stream used twice);
   `call_demo.ex` (an instance called inside an instance).
 - **The CPU ends:** `cpu_ends_demo.ex`, `cpu_ends_demo2.ex`, `cpu_ends_demo3.ex` (calls, messages, buffers, `overflow:`);
@@ -153,6 +156,9 @@ check and a last line such as `PUSH OK`. Each needs its own SoC: build the kerne
 - **Pins:** `gpio_demo.ex` (the board's LEDs and buttons: LED 0 blinks, each edge of a button an event from an instance,
   printed with its time, LED 1 follows button 0); `button_counter.ex` (a counter of presses in the FPGA with a debounce,
   its low bit on an LED, without the CPU).
+- **The virtual panel** ([blocks/virtual-panel/](blocks/virtual-panel/), the Dock's USB keyboard and the LCD):
+  `virtual_led_demo.ex` (an LED bitmask rotated from the keyboard); `virtual_parts_demo.ex` (touch controls, a
+  seven-segment digit and a PMOD pin wired as FPGA levels).
 - **A whole application's circuits:** `fm_bench.ex` (with `fm_bench_coeffs.ex`, `fm_bench_ref.ex`): the FM radio's
   demodulator between CPU ends on fixed data, its output and states compared with the expected ones computed on the
   host at compile time, while states are read, levels written, a stream sent in parts and the instance stopped and
