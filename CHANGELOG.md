@@ -1,0 +1,20 @@
+# Changelog
+
+## 0.2.0 (unreleased)
+
+Needs elixir_hls 0.2.
+
+- Packs the C of modules placed with `use EHLS, on: :nif` (`EHLS.NIF.Module`) and of loop instances (`EHLS.CpuLoop`)
+  with the application (#56, #58); `config :elixir_hls, nif_slice_ms:` goes to their build (#59).
+- `gowin: [sdp36: true]`: 32/36-bit block RAMs kept whole (#48).
+- The virtual LED panel (blocks/virtual-panel/): a configurable panel of LEDs, labelled parts and GPIO wiring on the
+  3.5-inch LCD, built in Elixir HLS, its art as a table in block RAM (#45, #46, #54); examples `virtual_led_demo.ex`,
+  `virtual_parts_demo.ex`.
+- The Dock's USB HID keyboard (blocks/hid/, #44).
+- FMBench (`examples/lib/fm_bench.ex`): the FM radio's demodulator on fixed data, compared with expected outputs (#43).
+- `mix ehls.run`: the app from the SPI flash, until Ctrl+C (#39); env.sh takes the application's lib/ subdirectories
+  and exports hls.env's timing waivers (#52); build_atomvm.sh takes a build/app_atomvm made elsewhere (#37).
+
+## 0.1.0 (2026-11-20)
+
+The first release.
