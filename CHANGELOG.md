@@ -1,11 +1,13 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-15)
 
 Needs elixir_hls 0.2.
 
 - Packs the C of modules placed with `use EHLS, on: :nif` (`EHLS.NIF.Module`) and of loop instances (`EHLS.CpuLoop`)
   with the application (#56, #58); `config :elixir_hls, nif_slice_ms:` goes to their build (#59).
+- The SoC passes the Gowin device backend to `add_hls` (`device=gowin_litex`), so a package's Verilog modules get
+  their pads' constraints too (#63).
 - `gowin: [sdp36: true]`: 32/36-bit block RAMs kept whole (#48).
 - The virtual LED panel (blocks/virtual-panel/): a configurable panel of LEDs, labelled parts and GPIO wiring on the
   3.5-inch LCD, built in Elixir HLS, its art as a table in block RAM (#45, #46, #54); examples `virtual_led_demo.ex`,
