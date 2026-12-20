@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (2026-12-20)
+## 0.3.0 (2026-12-21)
 
 Needs elixir_hls 0.3.0; with the USB host, atomvm_tang25k_usb_host 0.4.0.
 
@@ -10,6 +10,10 @@ Needs elixir_hls 0.3.0; with the USB host, atomvm_tang25k_usb_host 0.4.0.
   longer has one (#67).
 - An AtomVM image over its flash slot (1 MiB at 0x100000, with the 8-byte header) stops build_atomvm.sh and
   flash.sh with its size and the limit, instead of being written over the start of the library pack (#69).
+- The application's pack holds only the block packages' modules the application reaches (calls, module names in
+  its atoms and literals; `AVM_KEEP` for names built at run time): the circuits' CPU code and the `EHLS.Blocks`
+  descriptions stay out. The FM radio's pack is 1.25 MB instead of 2.29 MB, which was over the 2 MiB slot with
+  usb-host 0.4.0's soft PHY (#74).
 
 ## 0.2.0 (2026-12-15)
 
