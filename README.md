@@ -72,8 +72,7 @@ mix ehls.console                 # the board's console
 A change of the CPU's code only builds the pack again (the circuits' files come out the same, so Gowin does not
 run). The application's options are in `config :elixir_hls`: `target: :tang25k`, `start: MyApp` (else the app's
 name camelized), `gowin: [place: 2]` (GW_PLACE / GW_ROUTE), `gowin: [sdp36: true]` (32/36-bit block RAMs kept
-whole), `nif_slice_ms: n` (how long the C of a module placed `on: :nif` or of a loop instance runs before AtomVM's
-other processes; elixir-hls' default 2 ms) and `blocks: [...]` (else every dependency that depends on
+whole) and `blocks: [...]` (else every dependency that depends on
 elixir-hls); the details in `AtomVMTang25KHLS.Target`. This machine's paths, `GOWIN_HOME`, `UART_PORT`, `ATOMVM_TANG25K`, `ZEPHYR_WORKSPACE`,
 `CIRCT_BIN`, come from the environment, `config :elixir_hls` (kept in a `config/local.exs` not committed),
 `~/.config/ehls/config.exs`, or are found: `~/Gowin_*`, the board's UART in /dev/serial/by-id, the base where
