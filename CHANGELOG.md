@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- An AtomVM image over its flash slot (1 MiB at 0x100000, with the 8-byte header) stops build_atomvm.sh and
+  flash.sh with its size and the limit, instead of being written over the start of the library pack (#69).
+
 ## 0.2.0 (2026-12-15)
 
 Needs elixir_hls 0.2.

@@ -3,7 +3,7 @@
 # build/app_atomvm/: the AtomVM runtime backend's src/*.c (elixir-hls) and every block
 # package's src/**/*.c (a package's C sources build only when the SoC has their peripheral:
 # the CSR headers of the backend's gen_csr_header.py, tested with __has_include).
-# Write it to flash with: scripts/flash.sh vm
+# Write it to flash with: scripts/flash.sh vm (an image over the vm slot stops the build: require_vm_fits)
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 mkdir -p "$OUT/gen"
@@ -29,3 +29,4 @@ if [ -f "$CACHE" ]; then
     fi
 fi
 "$BASE/scripts/build_atomvm.sh" -DAVM_EXTRA_SOURCES="$SRCS" -DEXTRA_CFLAGS="$INCS"
+require_vm_fits "$ATOMVM_BUILD_DIR/zephyr/AtomVM.bin"

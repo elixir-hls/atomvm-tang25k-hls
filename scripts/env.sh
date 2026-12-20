@@ -96,6 +96,21 @@ hls_files() {
     return 0
 }
 
+# The AtomVM image fits its flash slot: vm at 0x100000, the library pack at 0x200000 (the base's
+# scripts/flash.sh), so 1 MiB with the 8-byte header ([length][CRC32]). A larger image written there
+# overwrites the start of the library pack, and the board stops at the application's first library module.
+VM_SLOT=$((0x100000))
+VM_HEADER=8
+require_vm_fits() {   # require_vm_fits <AtomVM.bin>
+    local size limit
+    size=$(stat -c %s "$1")
+    limit=$((VM_SLOT - VM_HEADER))
+    [ "$size" -le "$limit" ] && return 0
+    echo "$1: $size bytes, over the $limit bytes the vm slot holds (flash 0x100000-0x200000 with its" >&2
+    echo "$VM_HEADER-byte header) by $((size - limit)); written there it would overwrite the library pack at 0x200000." >&2
+    exit 1
+}
+
 # A SoC is used (run.sh, flash.sh bitstream) only when it met its timing (TIMING_OK from
 # the Gowin backend's check_timing.py, run by build_soc.sh) or with EHLS_ACCEPT_TIMING=1 for this once.
 require_timing_ok() {
