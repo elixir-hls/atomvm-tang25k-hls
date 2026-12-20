@@ -6,6 +6,8 @@
   as C declares its own, `use EHLS, on: :nif, slice_ms: n` (#67).
 - `EHLS.CpuLoop` no longer packed: loop instances are gone from elixir-hls (elixir-hls-dev#241); usb-host 0.3.0 still
   has one, so this goes with the next usb-host (#67).
+- An AtomVM image over its flash slot (1 MiB at 0x100000, with the 8-byte header) stops build_atomvm.sh and
+  flash.sh with its size and the limit, instead of being written over the start of the library pack (#69).
 
 ## 0.2.0 (2026-12-15)
 
