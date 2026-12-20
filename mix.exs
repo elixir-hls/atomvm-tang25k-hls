@@ -4,7 +4,7 @@ defmodule AtomVMTang25KHLS.MixProject do
   def project do
     [
       app: :atomvm_tang25k_hls,
-      version: "0.2.0",
+      version: "0.3.0",
       elixir: "~> 1.18",
       elixirc_paths: ["lib"],
       deps: deps(),
@@ -22,7 +22,7 @@ defmodule AtomVMTang25KHLS.MixProject do
 
   defp deps do
     [
-      {:elixir_hls, "~> 0.2"},
+      {:elixir_hls, "~> 0.3.0"},
       {:atomvm_tang25k, "~> 0.1"}
     ]
   end
