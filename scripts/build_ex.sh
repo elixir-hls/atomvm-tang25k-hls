@@ -23,14 +23,15 @@ cp "$EHLS_EBIN/Elixir.EHLS.beam" "$EHLS_EBIN/Elixir.EHLS.GPIO.beam" "$EHLS_EBIN/
    "$EHLS_EBIN/Elixir.EHLS.Server.beam" "$EHLS_EBIN/Elixir.EHLS.PubSub.beam" "$EHLS_EBIN/Elixir.EHLS.Agent.beam" "$B/"
 if [ -f "$EHLS_EBIN/Elixir.EHLS.NIF.Module.beam" ]; then cp "$EHLS_EBIN/Elixir.EHLS.NIF.Module.beam" "$B/"; fi
 # of the block packages' Elixir modules only those the application reaches (scripts/avm_reach.erl): their circuits'
-# CPU code (the instances are in the FPGA) and their EHLS.Blocks descriptions (the build's, on the host) stay out
+# CPU code (the instances are in the FPGA) and their EHLS.Blocks descriptions (the build's, on the host) stay out;
+# AVM_KEEP="Elixir.A Elixir.B" keeps modules the application reaches only by a name it builds at run time
 mkdir -p "$B/left_out"
 erlc -o "$B/left_out" "$(dirname "${BASH_SOURCE[0]}")/avm_reach.erl"
 PKG_SRC=()
 for d in "${PKG_DIRS[@]+"${PKG_DIRS[@]}"}"; do
     for f in "$d"/lib/*.ex; do [ -e "$f" ] && PKG_SRC+=("$(realpath -s "$f")"); done
 done
-LEFT_OUT=$(erl -noshell -pa "$B/left_out" -run avm_reach main "$B" "${PKG_SRC[@]+"${PKG_SRC[@]}"}")
+LEFT_OUT=$(erl -noshell -pa "$B/left_out" -run avm_reach main "$B" "$MOD" "${AVM_KEEP:-}" "${PKG_SRC[@]+"${PKG_SRC[@]}"}")
 for m in $LEFT_OUT; do mv "$B/$m.beam" "$B/left_out/"; done
 [ -z "$LEFT_OUT" ] || echo "build_ex.sh: left out, not reached by the application: $(echo $LEFT_OUT | sed 's/Elixir\.//g')"
 BEAMS=("$B"/*.beam)
