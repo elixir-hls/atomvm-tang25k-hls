@@ -97,7 +97,7 @@ defmodule AtomVMTang25KHLS.Target do
         doc: "the application's pack, starting at #{inspect(project.start)}.start/0 (build_ex.sh)",
         inputs:
           ["lib/**/*.ex", "lib/**/*.erl", "build/gen/*.erl", "#{ehls}/lib/**/*", "#{ehls}/priv/backend/atomvm/lib/**/*",
-           "#{@me}/scripts/build_ex.sh"] ++ for(p <- pkgs, do: "#{p}/lib/**/*"),
+           "#{@me}/scripts/build_ex.sh", "#{@me}/scripts/avm_reach.erl"] ++ for(p <- pkgs, do: "#{p}/lib/**/*"),
         exclude: junk,
         values: {project.app, project.start},
         outputs: ["build/#{project.app}.avm"],
