@@ -62,21 +62,29 @@ export OUT
 # CIRCT_BIN (the CIRCT release binaries' directory) comes from the environment: elixir-hls'
 # mix ehls.compile requires it
 # elixir-hls and the backends of this target: the Gowin GW5A device, the LiteX SoC, the
-# AtomVM runtime (their files in elixir-hls priv/backend/<name>)
+# AtomVM runtime (their files in elixir-hls priv/backend/<name> and ehls_atomvm priv)
 _d="$(hls_dep elixir_hls)"
+_given="${ELIXIR_HLS:-}"
 ELIXIR_HLS="$(cd "${ELIXIR_HLS:-${_d:-$_HERE/../elixir-hls}}" && pwd)"
 export ELIXIR_HLS
-export EHLS_DEVICE=gowin_gw5a EHLS_SOC=litex EHLS_RUNTIME=atomvm
+# the AtomVM runtime (ehls_atomvm: a package of its own in elixir-hls' repository): EHLS_ATOMVM, else the one of the
+# elixir-hls given, else the application's dependency
+_d="$(hls_dep ehls_atomvm)"
+if [ -n "$_given" ] && [ -d "$ELIXIR_HLS/ehls_atomvm" ]; then _d="$ELIXIR_HLS/ehls_atomvm"; fi
+EHLS_ATOMVM_PKG="$(cd "${EHLS_ATOMVM:-${_d:-$ELIXIR_HLS/ehls_atomvm}}" && pwd)"
+# (AtomVMTang25KHLS.Target gives the same, or what the application's config names)
+export EHLS_DEVICE="${EHLS_DEVICE:-gowin_gw5a}" EHLS_SOC="${EHLS_SOC:-litex}" EHLS_RUNTIME="${EHLS_RUNTIME:-EHLS.Runtime.AtomVM}"
 # the board's parts for EHLS.GPIO (use EHLS, blocks: [{EHLS.GPIO, board: [:led0, ...]}])
 export EHLS_BOARD_GPIO="$_HERE/board_gpio.json"
 EHLS_GOWIN="$ELIXIR_HLS/priv/backend/gowin"
-EHLS_ATOMVM="$ELIXIR_HLS/priv/backend/atomvm"
-# mix in elixir-hls with its own mix.exs (not the application's MIX_EXS, if one is set), in prod:
-# elixir-hls fetched as a dependency has no deps of its own, and prod needs none (ex_doc is dev only)
-ehls_mix() { (cd "$ELIXIR_HLS" && env -u MIX_EXS MIX_ENV=prod mix "$@"); }
+EHLS_ATOMVM_PRIV="$EHLS_ATOMVM_PKG/priv"
+# mix in the runtime's package, whose one dependency is that elixir-hls (ELIXIR_HLS): both are compiled there, for an
+# application that is no Mix project too. With its own mix.exs (not the application's MIX_EXS, if one is set), in prod
+ehls_mix() { (cd "$EHLS_ATOMVM_PKG" && env -u MIX_EXS -u MIX_TARGET MIX_ENV=prod mix "$@"); }
 hls_ebin() {
     ehls_mix compile > /dev/null 2>&1 || { echo "elixir-hls: mix compile failed" >&2; exit 1; }
-    EHLS_EBIN="$ELIXIR_HLS/_build/prod/lib/elixir_hls/ebin"
+    EHLS_EBIN="$EHLS_ATOMVM_PKG/_build/prod/lib/elixir_hls/ebin"
+    EHLS_ATOMVM_EBIN="$EHLS_ATOMVM_PKG/_build/prod/lib/ehls_atomvm/ebin"   # the runtime backend, named by EHLS_RUNTIME
 }
 
 # files of the AtomVM runtime backend, this target, the block packages and the application:
@@ -84,7 +92,7 @@ hls_ebin() {
 # Mix compiles them); the others' only those of <subdir> itself (their subdirectories hold host-side code: Mix tasks).
 hls_files() {
     local d f
-    local dirs=("$EHLS_ATOMVM" "$ROOT" "${PKG_DIRS[@]+"${PKG_DIRS[@]}"}")
+    local dirs=("$EHLS_ATOMVM_PRIV" "$ROOT" "${PKG_DIRS[@]+"${PKG_DIRS[@]}"}")
     for d in "${dirs[@]}"; do
         for f in "$d/$1"/$2; do
             [ -e "$f" ] && echo "$f"

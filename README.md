@@ -3,8 +3,8 @@
 Elixir programs on AtomVM whose FPGA circuits are written in Elixir too, on the Sipeed Tang
 Primer 25K: the [elixir-hls](https://github.com/elixir-hls/elixir-hls) target for this
 board. It puts the board, [atomvm-tang25k](https://github.com/elixir-hls/atomvm-tang25k)'s
-LiteX SoC and AtomVM, under elixir-hls' backends (`EHLS_DEVICE=gowin_gw5a`, `EHLS_SOC=litex`,
-`EHLS_RUNTIME=atomvm`) and has the scripts that build and run an application.
+LiteX SoC and AtomVM, under elixir-hls' backends (Gowin GW5A, LiteX) and the AtomVM runtime
+(the package ehls_atomvm, in elixir-hls' repository) and has the scripts that build and run an application.
 
 ```elixir
 defmodule KernelDemo do

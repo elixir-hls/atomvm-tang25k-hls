@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+Needs elixir_hls 0.4 and ehls_atomvm 0.4.
+
+- The AtomVM runtime comes from its own package, `ehls_atomvm`, a dependency of this one: an application changes nothing.
+  With the scripts by hand it is found in the elixir-hls of `ELIXIR_HLS`, or at `EHLS_ATOMVM`.
+- The target names its backends (`EHLS.Target.backends/0`), so an application's `mix` for the board needs none in its config.
+
 ## 0.3.0 (2026-12-21)
 
 Needs elixir_hls 0.3.0; with the USB host, atomvm_tang25k_usb_host 0.4.0.

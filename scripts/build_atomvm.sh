@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Build AtomVM (the base repo's apps/atomvm) for the application's SoC with the NIFs, into
-# build/app_atomvm/: the AtomVM runtime backend's src/*.c (elixir-hls) and every block
+# build/app_atomvm/: the AtomVM runtime's src/*.c (ehls_atomvm) and every block
 # package's src/**/*.c (a package's C sources build only when the SoC has their peripheral:
 # the CSR headers of the backend's gen_csr_header.py, tested with __has_include).
 # Write it to flash with: scripts/flash.sh vm (an image over the vm slot stops the build: require_vm_fits)
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 mkdir -p "$OUT/gen"
-python3 "$EHLS_ATOMVM/gen_csr_header.py" "$CSR_JSON" "$OUT/gen" "${PKG_DIRS[@]+"${PKG_DIRS[@]}"}"
-SRCS=$(ls "$EHLS_ATOMVM"/src/*.c)
+python3 "$EHLS_ATOMVM_PRIV/gen_csr_header.py" "$CSR_JSON" "$OUT/gen" "${PKG_DIRS[@]+"${PKG_DIRS[@]}"}"
+SRCS=$(ls "$EHLS_ATOMVM_PRIV"/src/*.c)
 INCS="-I$OUT/gen"
 for d in "${PKG_DIRS[@]+"${PKG_DIRS[@]}"}"; do
     [ -d "$d/src" ] || continue

@@ -20,10 +20,13 @@ defmodule AtomVMTang25KHLS.MixProject do
 
   def application, do: []
 
+  # ELIXIR_HLS: a working copy of elixir-hls, with its ehls_atomvm
   defp deps do
-    [
-      {:elixir_hls, "~> 0.3.0"},
-      {:atomvm_tang25k, "~> 0.1"}
-    ]
+    hls =
+      if path = System.get_env("ELIXIR_HLS"),
+        do: [{:elixir_hls, path: path}, {:ehls_atomvm, path: Path.join(path, "ehls_atomvm")}],
+        else: [{:elixir_hls, "~> 0.4"}, {:ehls_atomvm, "~> 0.4"}]
+
+    hls ++ [{:atomvm_tang25k, "~> 0.1"}]
   end
 end

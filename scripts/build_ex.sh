@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Compile the application (APP_DIR/lib: all .ex / .erl) with the AtomVM runtime backend's
-# lib/ (elixir-hls: the hwstream NIF stubs, EHLS.Check), the block packages' lib/ (NIF stubs,
+# lib/ (ehls_atomvm: the hwstream NIF stubs, EHLS.Check), the block packages' lib/ (NIF stubs,
 # EHLS.Blocks modules), elixir-hls' module HLS and build/gen/hw_kernels.erl into the
 # application pack build/<name>.avm starting <Module>.start/0, precompiled for riscv32 unless
 # EMU=1.
@@ -13,7 +13,7 @@ B="$OUT/$NAME"
 rm -rf "$B" && mkdir -p "$B/riscv32"
 hls_ebin
 erlc -o "$B" $(hls_files lib '*.erl') $(ls "$OUT"/gen/*.erl 2>/dev/null)   # + hw_kernels (build_kernel.sh)
-elixirc -pa "$EHLS_EBIN" -pa "$B" -o "$B" $(hls_files lib '*.ex') > /dev/null
+elixirc -pa "$EHLS_EBIN" -pa "$EHLS_ATOMVM_EBIN" -pa "$B" -o "$B" $(hls_files lib '*.ex') > /dev/null
 # from elixir-hls only EHLS (the generated code's helpers: wrap, state, run_cpu), EHLS.GPIO,
 # EHLS.CpuInstance (an instance placed on the CPU), EHLS.Server (a process owning an instance), EHLS.PubSub (a process
 # receiving a topic's events) and EHLS.Agent (an agent's state read by its name); the compiler (EHLS.MLIR,

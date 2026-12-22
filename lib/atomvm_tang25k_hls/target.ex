@@ -34,10 +34,12 @@ defmodule AtomVMTang25KHLS.Target do
   @me Path.expand("../..", __DIR__)
   @bitstream "build/soc/gateware/sipeed_tang_primer_25k.fs"
   @vm "build/app_atomvm/zephyr/AtomVM.bin"
-  @not_ours ~w(elixir_hls atomvm_tang25k atomvm_tang25k_hls)a
 
   @impl true
   def name, do: :tang25k
+
+  @impl true
+  def backends, do: [device: EHLS.Device.GowinGW5A, soc: EHLS.SoC.LiteX, runtime: EHLS.Runtime.AtomVM]
 
   @impl true
   def settings do
@@ -52,8 +54,9 @@ defmodule AtomVMTang25KHLS.Target do
   @impl true
   def steps(project) do
     ehls = EHLS.Project.dep_path(:elixir_hls)
+    atomvm = EHLS.Project.dep_path(:ehls_atomvm)
     base = base(project)
-    pkgs = Enum.map(blocks(project), &EHLS.Project.dep_path/1)
+    pkgs = Enum.map(EHLS.Project.blocks(project), &EHLS.Project.dep_path/1)
     files = kernel_files(project)
     junk = [~r{/sim_[^/]*$}, ~r{elixirc\.log$}, ~r{__pycache__}, ~r{\.pyc$}]
 
@@ -65,7 +68,7 @@ defmodule AtomVMTang25KHLS.Target do
           ["lib/**/*.ex", "mix.lock", "#{ehls}/lib/**/*", "#{ehls}/priv/**/*", "#{@me}/scripts/build_kernel.sh"] ++
             for(p <- pkgs, do: "#{p}/lib/**/*.ex"),
         exclude: junk,
-        values: files,
+        values: {files, EHLS.Backend.env(__MODULE__)},
         outputs: if(files == [], do: [], else: ["build/hw/kernels.json"]),
         needs: if(files == [], do: [], else: [:circt_bin]),
         run: fn -> if files != [], do: script(project, "build_kernel.sh", files) end
@@ -77,7 +80,7 @@ defmodule AtomVMTang25KHLS.Target do
           ["build/hw/**/*", "#{@me}/gateware/**/*", "#{@me}/board_gpio.json", "#{@me}/scripts/build_soc.sh",
            "#{ehls}/priv/**/*", "#{base}/gateware/**/*"] ++ for(p <- pkgs, do: "#{p}/gateware/**/*"),
         exclude: junk,
-        values: {project.config[:gowin], blocks(project)},
+        values: {project.config[:gowin], EHLS.Project.blocks(project)},
         outputs: ["build/soc/csr.json", @bitstream],
         needs: [:gowin_home],
         run: fn -> script(project, "build_soc.sh", []) end
@@ -86,7 +89,7 @@ defmodule AtomVMTang25KHLS.Target do
         name: :atomvm,
         doc: "AtomVM for that SoC, with the NIFs (build_atomvm.sh)",
         inputs:
-          ["build/soc/csr.json", "build/gen/*.c", "#{ehls}/priv/backend/atomvm/src/**/*",
+          ["build/soc/csr.json", "build/gen/*.c", "#{atomvm}/priv/src/**/*",
            "#{base}/apps/atomvm/**/*", "#{@me}/scripts/build_atomvm.sh"] ++ for(p <- pkgs, do: "#{p}/src/**/*"),
         exclude: junk,
         outputs: [@vm],
@@ -96,7 +99,7 @@ defmodule AtomVMTang25KHLS.Target do
         name: :pack,
         doc: "the application's pack, starting at #{inspect(project.start)}.start/0 (build_ex.sh)",
         inputs:
-          ["lib/**/*.ex", "lib/**/*.erl", "build/gen/*.erl", "#{ehls}/lib/**/*", "#{ehls}/priv/backend/atomvm/lib/**/*",
+          ["lib/**/*.ex", "lib/**/*.erl", "build/gen/*.erl", "#{ehls}/lib/**/*", "#{atomvm}/priv/lib/**/*",
            "#{@me}/scripts/build_ex.sh", "#{@me}/scripts/avm_reach.erl"] ++ for(p <- pkgs, do: "#{p}/lib/**/*"),
         exclude: junk,
         values: {project.app, project.start},
@@ -239,27 +242,6 @@ defmodule AtomVMTang25KHLS.Target do
   @impl true
   def board_gpio, do: Path.join(@me, "board_gpio.json")
 
-  @doc false
-  # the block packages: config :elixir_hls, blocks:, else the dependencies that depend on elixir-hls (directly or
-  # through another), each after those it depends on
-  def blocks(project) do
-    project.config[:blocks] || derived_blocks()
-  end
-
-  defp derived_blocks do
-    tree = Mix.Project.deps_tree()
-    reaches? = fn reaches?, app -> Enum.any?(tree[app] || [], &(&1 == :elixir_hls or reaches?.(reaches?, &1))) end
-    pkgs = for {app, _} <- tree, app not in @not_ours, reaches?.(reaches?, app), do: app
-    order(Enum.sort(pkgs), tree, [])
-  end
-
-  defp order([], _tree, done), do: Enum.reverse(done)
-
-  defp order(todo, tree, done) do
-    {ready, rest} = Enum.split_with(todo, fn a -> Enum.all?(tree[a] || [], &(&1 not in todo)) end)
-    if ready == [], do: Enum.reverse(done) ++ todo, else: order(rest, tree, Enum.reverse(ready) ++ done)
-  end
-
   # every file of lib/ when one has `use EHLS` (a kernel's module may need the others at its compile: a table's
   # constants from another module), else none (no circuit)
   defp kernel_files(project) do
@@ -278,8 +260,9 @@ defmodule AtomVMTang25KHLS.Target do
     env =
       [{"APP_DIR", project.root}] ++
         EHLS.Machine.env(project) ++
+        EHLS.Backend.env(__MODULE__) ++
         gowin_env(project.config[:gowin] || []) ++
-        [{"EHLS_BLOCKS", Enum.join(blocks(project), ":")}] ++ extra_env
+        [{"EHLS_BLOCKS", Enum.join(EHLS.Project.blocks(project), ":")}] ++ extra_env
 
     EHLS.Build.cmd!(Path.join([@me, "scripts", name]), args, cd: project.root, env: env)
   end
