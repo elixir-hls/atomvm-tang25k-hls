@@ -65,7 +65,8 @@ defmodule AtomVMTang25KHLS.Target do
         name: :kernels,
         doc: "the circuits, checked in simulation (build_kernel.sh)",
         inputs:
-          ["lib/**/*.ex", "mix.lock", "#{ehls}/lib/**/*", "#{ehls}/priv/**/*", "#{@me}/scripts/build_kernel.sh"] ++
+          ["lib/**/*.ex", "mix.lock", "#{ehls}/lib/**/*", "#{ehls}/priv/**/*",
+           "#{atomvm}/lib/**/*", "#{atomvm}/priv/lib/**/*", "#{@me}/scripts/build_kernel.sh"] ++
             for(p <- pkgs, do: "#{p}/lib/**/*.ex"),
         exclude: junk,
         values: {files, EHLS.Backend.env(__MODULE__)},
@@ -102,7 +103,7 @@ defmodule AtomVMTang25KHLS.Target do
           ["lib/**/*.ex", "lib/**/*.erl", "build/gen/*.erl", "#{ehls}/lib/**/*", "#{atomvm}/priv/lib/**/*",
            "#{@me}/scripts/build_ex.sh", "#{@me}/scripts/avm_reach.erl"] ++ for(p <- pkgs, do: "#{p}/lib/**/*"),
         exclude: junk,
-        values: {project.app, project.start},
+        values: {project.app, project.start, EHLS.Backend.env(__MODULE__)},
         outputs: ["build/#{project.app}.avm"],
         run: fn -> script(project, "build_ex.sh", [Atom.to_string(project.app), inspect(project.start)]) end
       }

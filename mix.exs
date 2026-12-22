@@ -20,10 +20,14 @@ defmodule AtomVMTang25KHLS.MixProject do
 
   def application, do: []
 
-  # ELIXIR_HLS: a working copy of elixir-hls, with its ehls_atomvm
+  # ELIXIR_HLS: a working copy of elixir-hls, with its ehls_atomvm (absolute: Mix takes a relative path from each
+  # package's own directory)
   defp deps do
+    path = System.get_env("ELIXIR_HLS")
+    if path && Path.type(path) != :absolute, do: Mix.raise("ELIXIR_HLS=#{path}: give an absolute path")
+
     hls =
-      if path = System.get_env("ELIXIR_HLS"),
+      if path,
         do: [{:elixir_hls, path: path}, {:ehls_atomvm, path: Path.join(path, "ehls_atomvm")}],
         else: [{:elixir_hls, "~> 0.4"}, {:ehls_atomvm, "~> 0.4"}]
 

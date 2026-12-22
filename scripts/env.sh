@@ -18,6 +18,8 @@ APP_DIR="$(cd "${APP_DIR:-$PWD}" && pwd)"
 if [ -f "$APP_DIR/hls.env" ]; then
     source "$APP_DIR/hls.env"
 fi
+# absolute: Mix takes a path in a dependency's mix.exs from that dependency's directory
+if [ -n "${ELIXIR_HLS:-}" ]; then ELIXIR_HLS="$(cd "$ELIXIR_HLS" && pwd)"; export ELIXIR_HLS; fi
 # the application's Mix dependencies: "name directory" lines
 EHLS_DEPS=""
 if [ -f "$APP_DIR/mix.exs" ]; then
