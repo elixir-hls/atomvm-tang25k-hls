@@ -1,4 +1,4 @@
-defmodule AtomVMTang25KHLS.Target do
+defmodule EHLS.Tang25K.RISCV.Target do
   @moduledoc """
   The Sipeed Tang Primer 25K as elixir-hls' Mix tasks see it (`EHLS.Target`): `mix ehls.build`, `mix ehls.run`,
   `mix ehls.flash`, `mix ehls.console`, `mix ehls.doctor` in an application that has this package as a dependency.
@@ -16,7 +16,7 @@ defmodule AtomVMTang25KHLS.Target do
   The application's options, in `config :elixir_hls`: `gowin: [place: n, route: n]` (GW_PLACE / GW_ROUTE),
   `gowin: [sdp36: true]` (GW_SDP36: 32/36-bit block RAMs kept whole, not two of 16/18 bits each as Gowin's place and
   route makes them by default; the Tang Primer 25K's core voltage, 0.9 V, allows it),
-  `blocks: [:atomvm_tang25k_i2s, ...]` (the block packages; default: every dependency that depends on elixir-hls,
+  `blocks: [:ehls_i2s, ...]` (the block packages; default: every dependency that depends on elixir-hls,
   the target and its base left out). An `hls.env` in the application is still read by the scripts, after these.
 
   The machine's settings (`EHLS.Machine`): `GOWIN_HOME` (found as `~/Gowin_*` or from `gw_sh` on `PATH`),
@@ -31,12 +31,12 @@ defmodule AtomVMTang25KHLS.Target do
   """
   @behaviour EHLS.Target
 
-  @me Path.expand("../..", __DIR__)
+  @me Path.expand("../../../..", __DIR__)
   @bitstream "build/soc/gateware/sipeed_tang_primer_25k.fs"
   @vm "build/app_atomvm/zephyr/AtomVM.bin"
 
   @impl true
-  def name, do: :tang25k
+  def name, do: :tang25k_riscv
 
   @impl true
   def backends, do: [device: EHLS.Device.GowinGW5A, soc: EHLS.SoC.LiteX, runtime: EHLS.Runtime.AtomVM]

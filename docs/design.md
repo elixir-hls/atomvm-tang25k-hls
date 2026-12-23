@@ -1,4 +1,4 @@
-# atomvm-tang25k-hls — design
+# ehls_tang25k_riscv — design
 
 How the SoC side fits. The compiler is elixir-hls (its docs/design.md).
 

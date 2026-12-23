@@ -1,4 +1,4 @@
-# Common environment for the scripts of atomvm-tang25k-hls (sourced): elixir-hls (the
+# Common environment for the scripts of ehls_tang25k_riscv (sourced): elixir-hls (the
 # compiler) builds the circuits, this repository puts them into the SoC and AtomVM. The
 # scripts run in an application's directory (APP_DIR, default: the current directory): its
 # Elixir / Erlang sources are in APP_DIR/lib, everything built goes to APP_DIR/build.
@@ -9,8 +9,8 @@
 # this directory. APP_DIR/hls.env (optional, sourced) names the block packages the application
 # uses, by dependency name or by directory (relative to APP_DIR), and may pick Gowin's place /
 # route options:
-#   EHLS_BLOCKS=atomvm_tang25k_usb_host:atomvm_tang25k_i2s      # ':'-separated
-#   EHLS_BLOCKS=..:../../atomvm-tang25k-usb-host                 # directories
+#   EHLS_BLOCKS=ehls_usb_host:ehls_i2s      # ':'-separated
+#   EHLS_BLOCKS=..:../../ehls_usb_host                 # directories
 #   GW_PLACE=1
 #   GW_SDP36=1                                                   # 32/36-bit block RAMs kept whole
 _HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -74,7 +74,7 @@ export ELIXIR_HLS
 _d="$(hls_dep ehls_atomvm)"
 if [ -n "$_given" ] && [ -d "$ELIXIR_HLS/ehls_atomvm" ]; then _d="$ELIXIR_HLS/ehls_atomvm"; fi
 EHLS_ATOMVM_PKG="$(cd "${EHLS_ATOMVM:-${_d:-$ELIXIR_HLS/ehls_atomvm}}" && pwd)"
-# (AtomVMTang25KHLS.Target gives the same, or what the application's config names)
+# (EHLS.Tang25K.RISCV.Target gives the same, or what the application's config names)
 export EHLS_DEVICE="${EHLS_DEVICE:-gowin_gw5a}" EHLS_SOC="${EHLS_SOC:-litex}" EHLS_RUNTIME="${EHLS_RUNTIME:-EHLS.Runtime.AtomVM}"
 # the board's parts for EHLS.GPIO (use EHLS, blocks: [{EHLS.GPIO, board: [:led0, ...]}])
 export EHLS_BOARD_GPIO="$_HERE/board_gpio.json"

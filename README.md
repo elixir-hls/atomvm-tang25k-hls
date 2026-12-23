@@ -1,4 +1,4 @@
-# atomvm-tang25k-hls
+# ehls_tang25k_riscv
 
 Elixir programs on AtomVM whose FPGA circuits are written in Elixir too, on the Sipeed Tang
 Primer 25K: the [elixir-hls](https://github.com/elixir-hls/elixir-hls) target for this
@@ -36,10 +36,10 @@ gateware/soc.py is atomvm-tang25k's AtomVMSoC with elixir-hls' LiteX SoC backend
 * Block packages for the board's parts: `use EHLS, blocks: [...]`, found through the
   application's hls.env:
   [HID Boot Keyboard (Dock USB-A)](blocks/hid/),
-  [atomvm-tang25k-usb-host](https://github.com/elixir-hls/atomvm-tang25k-usb-host),
-  [atomvm-tang25k-rtlsdr](https://github.com/elixir-hls/atomvm-tang25k-rtlsdr),
-  [atomvm-tang25k-i2s](https://github.com/elixir-hls/atomvm-tang25k-i2s),
-  [atomvm-tang25k-rpi-display-3.5inch](https://github.com/elixir-hls/atomvm-tang25k-rpi-display-3.5inch).
+  [ehls_usb_host](https://github.com/elixir-hls/ehls_usb_host),
+  [ehls_rtlsdr](https://github.com/elixir-hls/ehls_rtlsdr),
+  [ehls_i2s](https://github.com/elixir-hls/ehls_i2s),
+  [ehls_ili9486](https://github.com/elixir-hls/ehls_ili9486).
   A package has `lib/*.ex` (its `EHLS.Blocks` module, `soc/0` = `:litex`), `lib/*.erl` (NIF stubs),
   `gateware/<module>.py` (`BLOCKS`, `PERIPHERALS`, `configure(options)`), `src/**/*.c`
   (NIFs inside `#if __has_include("<x>_csr.h")`) and `csr_headers.json`.
@@ -55,7 +55,7 @@ keyboard and the 3.5-inch LCD on J6. Its pipeline displays a configurable grid o
 ## Applications
 
 An application that is a Mix project with this package as a dependency (`mix ehls.new` makes one) is built
-and run with elixir-hls' Mix tasks; `AtomVMTang25KHLS.Target` (lib/) does their work with the scripts below:
+and run with elixir-hls' Mix tasks; `EHLS.Tang25K.RISCV.Target` (lib/) does their work with the scripts below:
 
 ```sh
 mix ehls.setup                   # once for the machine: the base atomvm-tang25k set up in ~/.cache/ehls
@@ -70,10 +70,10 @@ mix ehls.console                 # the board's console
 `mix ehls.run` boots the app from the SPI flash: it writes the pack there only when it changed (about 25 s for
 900 KB, with the verify), instead of sending it over the 115200-baud UART on every run (about 10 s per 100 KB).
 A change of the CPU's code only builds the pack again (the circuits' files come out the same, so Gowin does not
-run). The application's options are in `config :elixir_hls`: `target: :tang25k`, `start: MyApp` (else the app's
+run). The application's options are in `config :elixir_hls`: `target: :tang25k_riscv`, `start: MyApp` (else the app's
 name camelized), `gowin: [place: 2]` (GW_PLACE / GW_ROUTE), `gowin: [sdp36: true]` (32/36-bit block RAMs kept
 whole) and `blocks: [...]` (else every dependency that depends on
-elixir-hls); the details in `AtomVMTang25KHLS.Target`. This machine's paths, `GOWIN_HOME`, `UART_PORT`, `ATOMVM_TANG25K`, `ZEPHYR_WORKSPACE`,
+elixir-hls); the details in `EHLS.Tang25K.RISCV.Target`. This machine's paths, `GOWIN_HOME`, `UART_PORT`, `ATOMVM_TANG25K`, `ZEPHYR_WORKSPACE`,
 `CIRCT_BIN`, come from the environment, `config :elixir_hls` (kept in a `config/local.exs` not committed),
 `~/.config/ehls/config.exs`, or are found: `~/Gowin_*`, the board's UART in /dev/serial/by-id, the base where
 `mix ehls.setup` set it up (`~/.cache/ehls/atomvm_tang25k-<version>`), `~/zephyrproject`, `hlstool` on `PATH`.
@@ -84,7 +84,7 @@ packages (relative to it) and, if it helps the timing, Gowin's placement / routi
 algorithms:
 
 ```sh
-EHLS_BLOCKS=../atomvm-tang25k-usb-host:../atomvm-tang25k-i2s
+EHLS_BLOCKS=../ehls_usb_host:../ehls_i2s
 GW_PLACE=2
 ```
 
@@ -95,7 +95,7 @@ The scripts run in the application's directory and build into its `build/`; elix
 # once, in atomvm-tang25k: setup_litex.sh, setup_atomvm.sh, build_host.sh;
 # CIRCT_BIN: the CIRCT 1.160.0 release binaries' directory (elixir-hls README);
 # GOWIN_HOME: the Gowin IDE's directory (atomvm-tang25k README)
-H=../atomvm-tang25k-hls/scripts
+H=../ehls_tang25k_riscv/scripts
 $H/build_kernel.sh lib/my_app.ex             # elixir-hls: defhls -> SV, checked in simulation
 $H/build_soc.sh                              # the SoC (kernels, pipelines, peripherals)
 $H/build_atomvm.sh                           # AtomVM with the NIFs -> build/app_atomvm/

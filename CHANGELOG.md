@@ -4,6 +4,8 @@
 
 Needs elixir_hls 0.4 and ehls_atomvm 0.4.
 
+- **Renamed:** the package `atomvm_tang25k_hls` is `ehls_tang25k_riscv`, its target `:tang25k_riscv`
+  (`EHLS.Tang25K.RISCV.Target`): `config :elixir_hls, target: :tang25k_riscv`.
 - The AtomVM runtime comes from its own package, `ehls_atomvm`, a dependency of this one: an application changes nothing.
   With the scripts by hand it is found in the elixir-hls of `ELIXIR_HLS`, or at `EHLS_ATOMVM`.
 - The target names its backends (`EHLS.Target.backends/0`), so an application's `mix` for the board needs none in its config.

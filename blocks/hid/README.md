@@ -1,10 +1,10 @@
 # Tang Primer 25K の USB HID キーボード
 
-Tang Primer 25K Dock の内蔵 USB Type-A に直結した LS／FS HID Boot Keyboard のキー入力を、`atomvm-tang25k-hls` のパイプラインで扱うブロックです。Dock の D+ (L6) と D− (K6) を LiteX の `usb` リソースから取得します。
+Tang Primer 25K Dock の内蔵 USB Type-A に直結した LS／FS HID Boot Keyboard のキー入力を、`ehls_tang25k_riscv` のパイプラインで扱うブロックです。Dock の D+ (L6) と D− (K6) を LiteX の `usb` リソースから取得します。
 
 ## アプリから使う
 
-Mix アプリでは `{:atomvm_tang25k_hid, path: "../atomvm-tang25k-hls/blocks/hid"}` を依存に追加します。ターゲット付属スクリプトを直接使うアプリでは `hls.env` の `EHLS_BLOCKS` に本ディレクトリへのパスを追加します。
+Mix アプリでは `{:ehls_hid, path: "../ehls_tang25k_riscv/blocks/hid"}` を依存に追加します。ターゲット付属スクリプトを直接使うアプリでは `hls.env` の `EHLS_BLOCKS` に本ディレクトリへのパスを追加します。
 
 ```elixir
 use EHLS, blocks: [EHLS.HID]
@@ -16,14 +16,14 @@ end
 
 AtomVM で `:ok = EHLS.PubSub.subscribe(:hid_key)` を呼ぶと `{:hid_key, word}` が届きます。`EHLS.HID.decode(word)` は `{:pressed, usage}` または `{:released, usage}` を返します。ビット 8 が押下フラグで、下位 8 ビットは USB HID Keyboard/Keypad の Usage ID です。テンキーの 0 は `0x62`、キーボード上段の 0 は `0x27` です。長押しの繰り返しはアプリ側で実装できます。
 
-GPIO、パイプラインの寿命、PubSub は `atomvm-tang25k-hls` の通常の仕組みを使います。内蔵ポートにつき、イベントソースは一つ宣言し、複数の受信側には PubSub で配信します。USB と SoC のクロック間には 32 イベントの FIFO があります。FIFO が満杯のまま次のレポートを受信すると、途中の変化が失われることがあります。
+GPIO、パイプラインの寿命、PubSub は `ehls_tang25k_riscv` の通常の仕組みを使います。内蔵ポートにつき、イベントソースは一つ宣言し、複数の受信側には PubSub で配信します。USB と SoC のクロック間には 32 イベントの FIFO があります。FIFO が満杯のまま次のレポートを受信すると、途中の変化が失われることがあります。
 
 ## テンキー 0 で LED を点灯
 
 `examples/lib/keypad_led.ex` は 0 の押下で基板の LED0 を点灯し、解放で消灯します。AtomVM と Gowin のツールチェーンを設定済みのワークスペースで、次のようにビルドします。
 
 ```sh
-cd atomvm-tang25k-hls/blocks/hid/examples
+cd ehls_tang25k_riscv/blocks/hid/examples
 H=../../../scripts
 "$H/build_kernel.sh" lib/keypad_led.ex
 "$H/build_soc.sh"
