@@ -23,7 +23,9 @@ if [ -n "${ELIXIR_HLS:-}" ]; then ELIXIR_HLS="$(cd "$ELIXIR_HLS" && pwd)"; expor
 # the application's Mix dependencies: "name directory" lines
 EHLS_DEPS=""
 if [ -f "$APP_DIR/mix.exs" ]; then
-    EHLS_DEPS="$(cd "$APP_DIR" && mix ehls.deps 2> /dev/null | grep -E '^[a-z0-9_]+ /')" || {
+    # (without the backends: a package the application compiled without them is not compiled again for this list, where
+    # it does not see the runtime, a dependency of the target's)
+    EHLS_DEPS="$(cd "$APP_DIR" && env -u EHLS_DEVICE -u EHLS_SOC -u EHLS_RUNTIME mix ehls.deps 2> /dev/null | grep -E '^[a-z0-9_]+ /')" || {
         echo "env.sh: no dependencies from mix ehls.deps in $APP_DIR (run mix deps.get there)" >&2; exit 1; }
 fi
 hls_dep() { echo "$EHLS_DEPS" | awk -v n="$1" '$1 == n { print $2 }'; }
