@@ -8,22 +8,26 @@ defmodule CpuEndsDemo do
   use EHLS
   import Bitwise
 
-  defhls gray(x :: u32) :: u16 do
+  @spec gray(u32) :: u16
+  def gray(x) do
     (((x >>> 16) &&& 0xFF) * 77 + ((x >>> 8) &&& 0xFF) * 150 + (x &&& 0xFF) * 29) >>> 8
   end
 
   # a running sum: the state goes on from word to word
-  defhls sum(x :: u32, s :: u32) :: {u32, u32} do
-    {s + x, s + x}
+  @spec sum(u32, u32) :: {u32, u32}
+  def sum(x, s) do
+    {s + x &&& 0xFFFF_FFFF, s + x &&& 0xFFFF_FFFF}
   end
 
   # one word out of two
-  defhls halve(x :: u32, on :: u1) :: {[u32], u1} do
+  @spec halve(u32, u1) :: {[u32], u1}
+  def halve(x, on) do
     if on == 1, do: {[x], 0}, else: {[], 1}
   end
 
-  defhls count(_x :: u32, n :: u32) :: {u32, u32} do
-    {n, n + 1}
+  @spec count(u32, u32) :: {u32, u32}
+  def count(_x, n) do
+    {n, n + 1 &&& 0xFFFF_FFFF}
   end
 
   definstance gray_accel(pixels) do

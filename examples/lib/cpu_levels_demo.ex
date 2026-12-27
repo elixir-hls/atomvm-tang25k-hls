@@ -6,12 +6,14 @@ defmodule CpuLevelsDemo do
   """
   use EHLS
 
-  defhls inc(x :: u16) :: u16 do
-    x + 1
+  @spec inc(u16) :: u16
+  def inc(x) do
+    x + 1 &&& 0xFFFF
   end
 
-  defhls scale(x :: u16, k :: u8) :: u16 do
-    x * k
+  @spec scale(u16, u8) :: u16
+  def scale(x, k) do
+    x * k &&& 0xFFFF
   end
 
   definstance k_hw(k :: u8), initial: 3 do

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compile the application's defhls functions and pipelines with elixir-hls (mix ehls.compile:
+# Compile the application's functions (def with @spec) and pipelines with elixir-hls (mix ehls.compile:
 # CIRCT, each kernel checked in simulation against Elixir) into build/hw (kernels.json,
 # pipelines.json, ... for gateware/soc.py) and build/gen/hw_kernels.erl (the AtomVM runtime
 # backend). Compiled along: the backend's lib/*.ex (EHLS.Check) and the block packages'
@@ -19,7 +19,7 @@ done
 FILES=()
 for f in "$@"; do FILES+=("$(realpath "$f")"); done
 ehls_mix ehls.compile --out "$OUT" "${WITH[@]}" "${FILES[@]}"
-# (an application without a defhls function or a module placed as C has nothing to make C of)
+# (an application without a function of an instance or a module placed as C has nothing to make C of)
 native='on: :nif'
 if [ "${EHLS_CPU:-}" = nif ]; then native='on: :(nif|cpu)'; fi
 if python3 -c 'import json, sys; sys.exit(0 if json.load(open(sys.argv[1])) else 1)' "$OUT/hw/kernels.json" ||

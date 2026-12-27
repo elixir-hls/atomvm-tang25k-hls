@@ -7,12 +7,14 @@ defmodule AgentDemo do
   """
   use EHLS
 
-  defhls set_n(k :: u16, _n :: u16) :: {u16, u16} do
+  @spec set_n(u16, u16) :: {u16, u16}
+  def set_n(k, _n) do
     {k, k}
   end
 
-  defhls inc_n(_tick :: u32, n :: u16) :: {u16, u16} do
-    {n + 1, n + 1}
+  @spec inc_n(u32, u16) :: {u16, u16}
+  def inc_n(_tick, n) do
+    {n + 1 &&& 0xFFFF, n + 1 &&& 0xFFFF}
   end
 
   definstance k_hw(k :: u16), initial: 0 do

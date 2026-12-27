@@ -7,7 +7,8 @@ defmodule ButtonCounter do
   use EHLS, blocks: [{EHLS.GPIO, board: [:led0, :led1, :button0, :button1]}]
 
   # the level, once it has stayed at a new value for 8 samples: emits only on the way up
-  defhls debounce(level :: u1, st :: {u1, u4}) :: {[u1], {u1, u4}} do
+  @spec debounce(u1, {u1, u4}) :: {[u1], {u1, u4}}
+  def debounce(level, st) do
     {stable, n} = st
 
     if level == stable do
@@ -21,8 +22,9 @@ defmodule ButtonCounter do
     end
   end
 
-  defhls count(_press :: u1, n :: u16) :: {u16, u16} do
-    {n + 1, n + 1}
+  @spec count(u1, u16) :: {u16, u16}
+  def count(_press, n) do
+    {n + 1 &&& 0xFFFF, n + 1 &&& 0xFFFF}
   end
 
   definstance presses do

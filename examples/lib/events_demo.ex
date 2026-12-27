@@ -6,12 +6,14 @@ defmodule EventsDemo do
   """
   use EHLS
 
-  defhls count(_x :: u32, n :: u16) :: {u16, u16} do
-    {n + 1, n + 1}
+  @spec count(u32, u16) :: {u16, u16}
+  def count(_x, n) do
+    {n + 1 &&& 0xFFFF, n + 1 &&& 0xFFFF}
   end
 
-  defhls neg(x :: s16) :: s16 do
-    -x
+  @spec neg(s16) :: s16
+  def neg(x) do
+    signed(-x, 16)
   end
 
   definstance ticker do

@@ -10,7 +10,8 @@ defmodule VirtualPartsDemo do
     ]
 
   # Segment bits are a, b, c, d, e, f, g and dp, starting at bit 0.
-  defhls digit_pattern(mode :: u1) :: u8 do
+  @spec digit_pattern(u1) :: u8
+  def digit_pattern(mode) do
     case mode do
       0 -> 0b00111111
       _ -> 0b00000110

@@ -6,7 +6,8 @@ defmodule ChangesDemo do
   """
   use EHLS
 
-  defhls big?(x :: u16) :: u1 do
+  @spec big?(u16) :: u1
+  def big?(x) do
     if x > 100, do: 1, else: 0
   end
 

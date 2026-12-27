@@ -7,47 +7,58 @@ defmodule CpuPlacementDemo do
   """
   use EHLS
 
-  defhls inc(x :: u8) :: u8 do
-    x + 1
+  @spec inc(u8) :: u8
+  def inc(x) do
+    x + 1 &&& 0xFF
   end
 
-  defhls double(x :: u8) :: u16 do
+  @spec double(u8) :: u16
+  def double(x) do
     x * 2
   end
 
-  defhls running(x :: u16, acc :: u32) :: {u32, u32} do
-    {acc + x, acc + x}
+  @spec running(u16, u32) :: {u32, u32}
+  def running(x, acc) do
+    {acc + x &&& 0xFFFF_FFFF, acc + x &&& 0xFFFF_FFFF}
   end
 
-  defhls mix(a :: s16, b :: s16) :: s17 do
+  @spec mix(s16, s16) :: s17
+  def mix(a, b) do
     a + b
   end
 
-  defhls half(x :: s17) :: s16 do
+  @spec half(s17) :: s16
+  def half(x) do
     x >>> 1
   end
 
-  defhls smooth(x :: s16, y :: s16) :: {s16, s16} do
+  @spec smooth(s16, s16) :: {s16, s16}
+  def smooth(x, y) do
     {(x + y) >>> 1, x}
   end
 
-  defhls low8(x :: s16) :: u8 do
+  @spec low8(s16) :: u8
+  def low8(x) do
     x &&& 0xFF
   end
 
-  defhls id(x :: u32) :: u32 do
+  @spec id(u32) :: u32
+  def id(x) do
     x
   end
 
-  defhls count(_x :: u32, n :: u32) :: {u32, u32} do
-    {n + 1, n + 1}
+  @spec count(u32, u32) :: {u32, u32}
+  def count(_x, n) do
+    {n + 1 &&& 0xFFFF_FFFF, n + 1 &&& 0xFFFF_FFFF}
   end
 
-  defhls scale(x :: u8, k :: u8) :: u16 do
+  @spec scale(u8, u8) :: u16
+  def scale(x, k) do
     x * k
   end
 
-  defhls avg(w :: tuple(u8, 2)) :: u9 do
+  @spec avg(tuple(u8, 2)) :: u9
+  def avg(w) do
     elem(w, 0) + elem(w, 1)
   end
 

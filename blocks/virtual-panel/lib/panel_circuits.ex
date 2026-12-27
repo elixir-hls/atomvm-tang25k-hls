@@ -110,7 +110,8 @@ defmodule EHLS.VirtualPanel.Circuits do
   @phase_gap_wait 13
   @phase_reset_start 14
 
-  defhls window_byte(index :: u4, geometry :: u42) :: u8 do
+  @spec window_byte(u4, u42) :: u8
+  def window_byte(index, geometry) do
     x_start = geometry &&& 0x1FF
     x_end = geometry >>> 9 &&& 0x1FF
     y_start = geometry >>> 18 &&& 0x1FF
@@ -131,17 +132,17 @@ defmodule EHLS.VirtualPanel.Circuits do
     end
   end
 
-  defhls render_step(
-           {busy_bit, pause_bit, level, drawn} :: {u1, u1, u1, u1},
-           {phase, resume, delay, init_index, window_index, background, booting, turn_on,
-            boot_slot, window_slot, scan_slot, pixels, address, run, color, gap, pair,
-            first_pending, first_pixel, word, cs, dc, reset_n} ::
-             {u4, u4, u32, u7, u4, u1, u1, u1, u8, u8, u8, u18, u32, u16, u16, u16, u1, u1, u16,
-              u32, u1, u1, u1}
-         ) ::
-           {{u1, u8, u8, u1, u1, u32, u1, u1, u1, u1, u1},
-            {u4, u4, u32, u7, u4, u1, u1, u1, u8, u8, u8, u18, u32, u16, u16, u16, u1, u1, u16,
-             u32, u1, u1, u1}} do
+  @spec render_step(
+          {u1, u1, u1, u1},
+          {u4, u4, u32, u7, u4, u1, u1, u1, u8, u8, u8, u18, u32, u16, u16, u16, u1, u1, u16, u32, u1, u1, u1}
+        ) ::
+          {{u1, u8, u8, u1, u1, u32, u1, u1, u1, u1, u1},
+           {u4, u4, u32, u7, u4, u1, u1, u1, u8, u8, u8, u18, u32, u16, u16, u16, u1, u1, u16, u32, u1, u1, u1}}
+  def render_step(
+        {busy_bit, pause_bit, level, drawn},
+        {phase, resume, delay, init_index, window_index, background, booting, turn_on, boot_slot, window_slot,
+         scan_slot, pixels, address, run, color, gap, pair, first_pending, first_pixel, word, cs, dc, reset_n}
+      ) do
     busy = busy_bit == 1
     pause = pause_bit == 1
     slot_on = if booting == 1, do: 0, else: level
@@ -350,11 +351,8 @@ defmodule EHLS.VirtualPanel.Circuits do
 
   # Match a just-completed window immediately, then remember it across scans.
   # Four banks cover up to 32 seven-segment parts (256 individual windows).
-  defhls track_drawn(
-           {scan, window, mark, on} :: {u8, u8, u1, u1},
-           {bank0, bank1, bank2, bank3} :: {u64, u64, u64, u64}
-         ) ::
-           {u1, {u64, u64, u64, u64}} do
+  @spec track_drawn({u8, u8, u1, u1}, {u64, u64, u64, u64}) :: {u1, {u64, u64, u64, u64}}
+  def track_drawn({scan, window, mark, on}, {bank0, bank1, bank2, bank3}) do
     scan_bank = scan >>> 6
 
     old =
@@ -411,11 +409,8 @@ defmodule EHLS.VirtualPanel.Circuits do
   end
 
   # Counter and shift state are kept separately from the registered pin outputs.
-  defhls spi_step(
-           {start, pair, word} :: {u1, u1, u32},
-           {busy, sclk, mosi, shift, remaining, divider} ::
-             {u1, u1, u1, u32, u5, u16}
-         ) :: {{u1, u1, u1}, {u1, u1, u1, u32, u5, u16}} do
+  @spec spi_step({u1, u1, u32}, {u1, u1, u1, u32, u5, u16}) :: {{u1, u1, u1}, {u1, u1, u1, u32, u5, u16}}
+  def spi_step({start, pair, word}, {busy, sclk, mosi, shift, remaining, divider}) do
     reload = @lcd_divider_reload
 
     {busy, sclk, mosi, shift, remaining, divider} =
@@ -452,8 +447,8 @@ defmodule EHLS.VirtualPanel.Circuits do
     |> output([:vp_busy, :vp_lcd_clk, :vp_lcd_data])
   end
 
-  defhls spi_pins({touch_cs, lcd_clk, lcd_data, touch_clk, touch_data} :: {u1, u1, u1, u1, u1}) ::
-           {u1, u1, u1} do
+  @spec spi_pins({u1, u1, u1, u1, u1}) :: {u1, u1, u1}
+  def spi_pins({touch_cs, lcd_clk, lcd_data, touch_clk, touch_data}) do
     if touch_cs == 1 do
       {1, lcd_clk, lcd_data}
     else
@@ -461,7 +456,8 @@ defmodule EHLS.VirtualPanel.Circuits do
     end
   end
 
-  defhls adc_command(index :: u2) :: u24 do
+  @spec adc_command(u2) :: u24
+  def adc_command(index) do
     cond do
       index == 0 -> 0xB10000
       index == 1 -> 0xD10000
@@ -470,13 +466,9 @@ defmodule EHLS.VirtualPanel.Circuits do
     end
   end
 
-  defhls poll_step(
-           {grant, miso} :: {u1, u1},
-           {cs, sclk, mosi, poll, divider, index, bit, tx, rx, pressure, down, x, y} ::
-             {u1, u1, u1, u32, u16, u2, u5, u24, u24, u1, u1, u12, u12}
-         ) ::
-           {{u1, u1, u1, u1, u1, u1, u12, u12},
-            {u1, u1, u1, u32, u16, u2, u5, u24, u24, u1, u1, u12, u12}} do
+  @spec poll_step({u1, u1}, {u1, u1, u1, u32, u16, u2, u5, u24, u24, u1, u1, u12, u12}) ::
+          {{u1, u1, u1, u1, u1, u1, u12, u12}, {u1, u1, u1, u32, u16, u2, u5, u24, u24, u1, u1, u12, u12}}
+  def poll_step({grant, miso}, {cs, sclk, mosi, poll, divider, index, bit, tx, rx, pressure, down, x, y}) do
     reload = @touch_divider_reload
     interval = @poll_reload
     next_poll = if poll == 0, do: 0, else: poll - 1
@@ -522,13 +514,12 @@ defmodule EHLS.VirtualPanel.Circuits do
       next_rx, next_pressure, next_down, next_x, next_y}}
   end
 
-  defhls switch_step(
-           {valid, down, hit} :: {u1, u1, u32},
-           {pushes, slides, previous_hit, previous_push, older_push, previous_down, older_down,
-            held} ::
-             {u32, u32, u32, u32, u32, u1, u1, u1}
-         ) ::
-           {{u32, u32}, {u32, u32, u32, u32, u32, u1, u1, u1}} do
+  @spec switch_step({u1, u1, u32}, {u32, u32, u32, u32, u32, u1, u1, u1}) ::
+          {{u32, u32}, {u32, u32, u32, u32, u32, u1, u1, u1}}
+  def switch_step(
+        {valid, down, hit},
+        {pushes, slides, previous_hit, previous_push, older_push, previous_down, older_down, held}
+      ) do
     push_hit = if down == 1, do: hit, else: 0
 
     if valid == 1 do

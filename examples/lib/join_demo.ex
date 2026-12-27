@@ -5,16 +5,19 @@ defmodule JoinDemo do
   """
   use EHLS
 
-  defhls mix(a :: s16, b :: s16) :: s17 do
+  @spec mix(s16, s16) :: s17
+  def mix(a, b) do
     a + b
   end
 
-  defhls half(x :: s17) :: s16 do
+  @spec half(s17) :: s16
+  def half(x) do
     x >>> 1
   end
 
-  defhls neg(x :: s16) :: s16 do
-    -x
+  @spec neg(s16) :: s16
+  def neg(x) do
+    signed(-x, 16)
   end
 
   definstance mixer(left, right) do

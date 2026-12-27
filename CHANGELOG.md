@@ -9,6 +9,10 @@ Needs elixir_hls 0.4 and ehls_atomvm 0.4.
 - The AtomVM runtime comes from its own package, `ehls_atomvm`, a dependency of this one: an application changes nothing.
   With the scripts by hand it is found in the elixir-hls of `ELIXIR_HLS`, or at `EHLS_ATOMVM`.
 - The target names its backends (`EHLS.Target.backends/0`), so an application's `mix` for the board needs none in its config.
+- The examples and the virtual panel's circuits are `def` with `@spec` (elixir-hls has no `defhls` any more); where a value
+  is cut to its type, the cut is written.
+- `scripts/env.sh`: `mix ehls.deps` runs without the board's device and runtime in the environment; with them elixir-hls
+  compiled the packages again for the board, without ehls_atomvm, and stopped.
 
 ## 0.3.0 (2026-12-21)
 

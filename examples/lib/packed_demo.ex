@@ -6,18 +6,21 @@ defmodule PackedDemo do
   """
   use EHLS
 
-  defhls inc8(x :: u8) :: u8 do
-    x + 1
+  @spec inc8(u8) :: u8
+  def inc8(x) do
+    x + 1 &&& 0xFF
   end
 
   # {u8, s16}: 3 bytes
-  defhls swap3(x :: {u8, s16}) :: {u8, s16} do
+  @spec swap3({u8, s16}) :: {u8, s16}
+  def swap3(x) do
     {a, b} = x
-    {a + 1, b - 1}
+    {a + 1 &&& 0xFF, signed(b - 1, 16)}
   end
 
-  defhls count8(_x :: u32, n :: u8) :: {u8, u8} do
-    {n, n + 1}
+  @spec count8(u32, u8) :: {u8, u8}
+  def count8(_x, n) do
+    {n, n + 1 &&& 0xFF}
   end
 
   definstance bytes(x) do

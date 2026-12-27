@@ -15,12 +15,14 @@ defmodule LevelWireDemo do
   """
   use EHLS
 
-  defhls scale(x :: s16, k :: u9) :: s16 do
-    x * k
+  @spec scale(s16, u9) :: s16
+  def scale(x, k) do
+    signed(x * k, 16)
   end
 
-  defhls offset(b :: s8, x :: s16) :: s16 do
-    x + b
+  @spec offset(s8, s16) :: s16
+  def offset(b, x) do
+    signed(x + b, 16)
   end
 
   definstance k_hw(v :: u9), initial: 3 do

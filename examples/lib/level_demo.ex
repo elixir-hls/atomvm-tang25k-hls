@@ -6,11 +6,13 @@ defmodule LevelDemo do
   """
   use EHLS
 
-  defhls gain_of(volume :: u4) :: u9 do
+  @spec gain_of(u4) :: u9
+  def gain_of(volume) do
     volume * 32
   end
 
-  defhls mix2(a :: s16, b :: s16) :: s17 do
+  @spec mix2(s16, s16) :: s17
+  def mix2(a, b) do
     a + b
   end
 

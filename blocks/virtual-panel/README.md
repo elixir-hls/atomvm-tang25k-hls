@@ -2,7 +2,7 @@
 
 `EHLS.VirtualPanel` は、既存の 3.5 インチ ILI9486 に LED グリッドを表示する HLS 出力ブロックです。J6 の既存配線と LCD の外部 5 V 電源を使います。
 
-[デモ](../../examples/lib/virtual_led_demo.ex)では、HID 入力とパネル出力を Elixir HLS で接続します。位置の更新も `defhls` で記述し、入力から描画まで FPGA 内で実行されます。
+[デモ](../../examples/lib/virtual_led_demo.ex)では、HID 入力とパネル出力を Elixir HLS で接続します。位置の更新も `@spec` 付きの `def` で記述し、入力から描画まで FPGA 内で実行されます。
 
 ```elixir
 use EHLS, blocks: [EHLS.HID, EHLS.VirtualPanel]
@@ -65,7 +65,7 @@ end
 ```
 
 [混在配置のデモ](../../examples/lib/virtual_parts_demo.ex)はスライドの状態を
-PMODとLEDに出し、`defhls` で7セグのパターンを作ります。タッチの入力は
+PMODとLEDに出し、`@spec` 付きの `def` で7セグのパターンを作ります。タッチの入力は
 システムクロック領域の値として公開され、描画とタッチ読取はFPGAが行います。
 このデモには値配線に対応した Elixir HLS が必要です。
 

@@ -6,12 +6,14 @@ defmodule ServerDemo do
   """
   use EHLS
 
-  defhls inc(x :: u16) :: u16 do
-    x + 1
+  @spec inc(u16) :: u16
+  def inc(x) do
+    x + 1 &&& 0xFFFF
   end
 
-  defhls dbl(x :: u16) :: u16 do
-    x * 2
+  @spec dbl(u16) :: u16
+  def dbl(x) do
+    x * 2 &&& 0xFFFF
   end
 
   definstance inc_hw(words) do

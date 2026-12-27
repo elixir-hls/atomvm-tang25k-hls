@@ -10,7 +10,8 @@ LiteX SoC and AtomVM, under elixir-hls' backends (Gowin GW5A, LiteX) and the Ato
 defmodule KernelDemo do
   use EHLS
 
-  defhls stream_kernel(x :: u32) :: u32 do
+  @spec stream_kernel(u32) :: u32
+  def stream_kernel(x) do
     a = signed(x &&& 0xFFFF, 16)
     b = signed(x >>> 16, 16)
     if a > b, do: a * 3 + b, else: a + b * 2
@@ -96,7 +97,7 @@ The scripts run in the application's directory and build into its `build/`; elix
 # CIRCT_BIN: the CIRCT 1.160.0 release binaries' directory (elixir-hls README);
 # GOWIN_HOME: the Gowin IDE's directory (atomvm-tang25k README)
 H=../ehls_tang25k_riscv/scripts
-$H/build_kernel.sh lib/my_app.ex             # elixir-hls: defhls -> SV, checked in simulation
+$H/build_kernel.sh lib/my_app.ex             # elixir-hls: def + @spec -> SV, checked in simulation
 $H/build_soc.sh                              # the SoC (kernels, pipelines, peripherals)
 $H/build_atomvm.sh                           # AtomVM with the NIFs -> build/app_atomvm/
 $H/flash.sh vm lib                           # AtomVM + atomvmlib into the SPI flash
@@ -106,7 +107,7 @@ $H/flash.sh app my_app && APP_FROM=flash SECONDS_RUN=20 $H/run.sh my_app   # or 
 $H/flash.sh bitstream app my_app             # standalone: power on -> the app
 ```
 
-A new set of defhls functions needs build_kernel.sh, build_soc.sh and the app again; a new
+A new set of functions placed in the FPGA needs build_kernel.sh, build_soc.sh and the app again; a new
 peripheral also moves CSR addresses (build_atomvm.sh and `flash.sh vm` again). Right after
 power-on or a flash write the board boots on its own for a few seconds; an upload (run.sh)
 started then fails with "unexpected reply": run it again.
@@ -141,7 +142,7 @@ Run it when build_soc.sh reports a shortfall or after a large change.
 `examples/` is one application whose `lib/` holds many examples, each a module with a `start/0`. Most print one line per
 check and a last line such as `PUSH OK`. Each needs its own SoC: build the kernels of that one file (below).
 
-- **Functions and values:** `hello.ex`; `kernel_demo.ex` (a `defhls` on the CPU and as a circuit); `level_demo.ex`
+- **Functions and values:** `hello.ex`; `kernel_demo.ex` (a function on the CPU and as a circuit); `level_demo.ex`
   (instances of levels: a call writes, the result is held); `level_wire_demo.ex` (a level wired into a function in a
   stream); `level_pin_demo.ex` (a pin's level wired in); `stream_fn_demo.ex` (a stream function on the CPU and in the FPGA); `state_memory_demo.ex` (a tuple of the state in the
   FPGA's memory, `memory: [:hist]`, read whole from the CPU).

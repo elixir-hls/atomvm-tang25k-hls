@@ -8,16 +8,18 @@ defmodule StateMemoryDemo do
   import Bitwise
 
   # a 3-tap sum over a ring buffer of the last 8 samples
-  defhls fir(x :: s16, {pos, hist} :: {u8, tuple(s16, 8)}) :: {s32, {u8, tuple(s16, 8)}} do
+  @spec fir(s16, {u8, tuple(s16, 8)}) :: {s32, {u8, tuple(s16, 8)}}
+  def fir(x, {pos, hist}) do
     acc = for k <- 1..3, reduce: x do
       acc -> acc + elem(hist, (pos - k) &&& 7)
     end
 
-    {acc, {pos + 1, put_elem(hist, pos &&& 7, x)}}
+    {acc, {pos + 1 &&& 0xFF, put_elem(hist, pos &&& 7, x)}}
   end
 
   # the whole state one memory
-  defhls last4(x :: u8, h :: tuple(u8, 4)) :: {u8, tuple(u8, 4)} do
+  @spec last4(u8, tuple(u8, 4)) :: {u8, tuple(u8, 4)}
+  def last4(x, h) do
     {elem(h, 3), put_elem(h, x &&& 3, x)}
   end
 

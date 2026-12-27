@@ -5,11 +5,13 @@ defmodule PushDemo do
   """
   use EHLS
 
-  defhls plus(x :: u16) :: u16 do
-    x + 1000
+  @spec plus(u16) :: u16
+  def plus(x) do
+    x + 1000 &&& 0xFFFF
   end
 
-  defhls swap(p :: {u8, s16}) :: {s16, u8} do
+  @spec swap({u8, s16}) :: {s16, u8}
+  def swap(p) do
     {a, b} = p
     {b, a}
   end

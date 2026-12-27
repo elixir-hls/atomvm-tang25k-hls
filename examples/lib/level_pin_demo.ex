@@ -7,7 +7,8 @@ defmodule LevelPinDemo do
   """
   use EHLS, blocks: [{EHLS.GPIO, board: [:led0, :led1, :button0, :button1]}]
 
-  defhls gate(x :: s16, on :: u1) :: s16 do
+  @spec gate(s16, u1) :: s16
+  def gate(x, on) do
     if on == 1, do: x, else: 0
   end
 
