@@ -1,4 +1,4 @@
-defmodule AtomVMTang25KVirtualPanel.MixProject do
+defmodule EHLSVirtualPanel.MixProject do
   use Mix.Project
 
   def project do

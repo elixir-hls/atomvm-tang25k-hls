@@ -4,7 +4,7 @@ defmodule EHLSTang25KRISCV.MixProject do
   def project do
     [
       app: :ehls_tang25k_riscv,
-      version: "0.4.0-dev",
+      version: "0.4.0",
       elixir: "~> 1.18",
       elixirc_paths: ["lib"],
       deps: deps(),

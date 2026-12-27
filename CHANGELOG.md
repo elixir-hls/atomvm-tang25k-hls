@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (unreleased)
 
 Needs elixir_hls 0.4 and ehls_atomvm 0.4.
 
