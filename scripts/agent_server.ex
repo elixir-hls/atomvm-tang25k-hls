@@ -5,7 +5,11 @@ defmodule Agent.Server do
   use GenServer
 
   @impl true
-  def init(fun), do: {:ok, run(fun, [])}
+  def init(fun) do
+    # (as Elixir's: EHLS.Memory knows an agent's process by it)
+    :erlang.put(:"$initial_call", with({m, f, a} <- fun, do: {m, f, length(a)}))
+    {:ok, run(fun, [])}
+  end
 
   @impl true
   def handle_call({:get, fun}, _from, state), do: {:reply, run(fun, [state]), state}
