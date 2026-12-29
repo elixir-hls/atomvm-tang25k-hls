@@ -2,7 +2,8 @@ defmodule LevelWireVolume do
   @moduledoc "An instance of levels in a module of its own, wired into LevelWireDemo's instances."
   use EHLS
 
-  definstance volume_hw(v :: u9), initial: 2 do
+  @spec volume_hw(u9) :: u9
+  definstance volume_hw(v), initial: 2 do
     v
   end
 end
@@ -25,22 +26,26 @@ defmodule LevelWireDemo do
     signed(x + b, 16)
   end
 
-  definstance k_hw(v :: u9), initial: 3 do
+  @spec k_hw(u9) :: u9
+  definstance k_hw(v), initial: 3 do
     v
   end
 
-  definstance b_hw(v :: s8), initial: -5 do
+  @spec b_hw(s8) :: s8
+  definstance b_hw(v), initial: -5 do
     v
   end
 
   # the stream in the first place, the level in the other
+  @spec scaler(stream(s16)) :: stream(s16)
   definstance scaler(words) do
     words |> map(&scale(&1, k_hw(:value))) |> map(&offset(b_hw(:value), &1))
   end
 
-  # the call form, and an instance of levels of another module
+  # an instance of levels of another module
+  @spec louder(stream(s16)) :: stream(s16)
   definstance louder(words) do
-    scale(words, LevelWireVolume.volume_hw(:value))
+    words |> map(&scale(&1, LevelWireVolume.volume_hw(:value)))
   end
 
   def start do

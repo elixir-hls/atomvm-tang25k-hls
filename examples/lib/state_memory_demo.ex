@@ -23,10 +23,12 @@ defmodule StateMemoryDemo do
     {elem(h, 3), put_elem(h, x &&& 3, x)}
   end
 
+  @spec fir_hw(stream(s16)) :: stream(s32)
   definstance fir_hw(xs) do
     xs |> transform({0, Tuple.duplicate(0, 8)}, &fir/2, memory: [:hist], name: :f)
   end
 
+  @spec last4_hw(stream(u8)) :: stream(u8)
   definstance last4_hw(xs) do
     xs |> transform(Tuple.duplicate(0, 4), &last4/2, memory: [:h], name: :h)
   end

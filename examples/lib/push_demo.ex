@@ -16,10 +16,12 @@ defmodule PushDemo do
     {b, a}
   end
 
+  @spec one(stream(u16)) :: stream(u16)
   definstance one(x) do
     x |> map(&plus/1)
   end
 
+  @spec pair(stream({u8, s16})) :: stream({s16, u8})
   definstance pair(p) do
     p |> map(&swap/1)
   end

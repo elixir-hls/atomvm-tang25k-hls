@@ -7,6 +7,7 @@ defmodule CallFir do
     signed(-x, 16)
   end
 
+  @spec fir_hw(stream(s16)) :: stream(s16)
   definstance fir_hw(x) do
     x |> map(&neg/1)
   end
@@ -30,10 +31,12 @@ defmodule CallDemo do
     signed(x + 1, 16)
   end
 
+  @spec inner(stream(s16)) :: stream(s16)
   definstance inner(x) do
     x |> map(&inc/1)
   end
 
+  @spec outer(stream(s16)) :: stream(s16)
   definstance outer(samples) do
     samples |> map(&dbl/1) |> inner() |> CallFir.fir_hw() |> map(&dbl/1)
   end

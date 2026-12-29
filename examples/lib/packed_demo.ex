@@ -23,10 +23,12 @@ defmodule PackedDemo do
     {n, n + 1 &&& 0xFF}
   end
 
+  @spec bytes(stream(u8)) :: stream(u8)
   definstance bytes(x) do
     x |> map(&inc8/1)
   end
 
+  @spec triples(stream({u8, s16})) :: stream({u8, s16})
   definstance triples(x) do
     x |> map(&swap3/1)
   end

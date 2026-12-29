@@ -20,6 +20,7 @@ defmodule EventsDemo do
     ticks(100) |> transform(0, &count/2) |> EHLS.PubSub.broadcast(:tick)
   end
 
+  @spec echo(stream(s16)) :: stream(s16)
   definstance echo(x) do
     y = x |> map(&neg/1)
     y |> EHLS.PubSub.broadcast(:negated)

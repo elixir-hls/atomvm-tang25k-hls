@@ -16,10 +16,12 @@ defmodule CpuLevelsDemo do
     x * k &&& 0xFFFF
   end
 
-  definstance k_hw(k :: u8), initial: 3 do
+  @spec k_hw(u8) :: u8
+  definstance k_hw(k), initial: 3 do
     k
   end
 
+  @spec run(stream(u16)) :: stream(u16)
   definstance run(words) do
     words |> map(&inc/1) |> map(&scale(&1, k_hw(:value)), on: :cpu) |> map(&inc/1)
   end

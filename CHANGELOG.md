@@ -10,7 +10,7 @@ Needs elixir_hls 0.4 and ehls_atomvm 0.4.
   With the scripts by hand it is found in the elixir-hls of `ELIXIR_HLS`, or at `EHLS_ATOMVM`.
 - The target names its backends (`EHLS.Target.backends/0`), so an application's `mix` for the board needs none in its config.
 - The examples and the virtual panel's circuits are `def` with `@spec` (elixir-hls has no `defhls` any more); where a value
-  is cut to its type, the cut is written.
+  is cut to its type, the cut is written. An instance with arguments has its types in a `@spec` too.
 - `EHLS.Memory.of(package, name)`, a block package's memory from the CPU, and Elixir's `Agent`, which holds it: in the application's
   pack where the application uses them, as `EHLS.Agent`. (AtomVM has no `Agent`: its process is `scripts/agent_server.ex`.)
 - `scripts/env.sh`: `mix ehls.deps` runs without the board's device and runtime in the environment; with them elixir-hls

@@ -264,15 +264,18 @@ defmodule FMBench do
     xm |> chunk_every(225, 5, :discard) |> map(&stereo_tap/1) |> transform({0, 0, 0}, &stereo_out(&1, &2, blend))
   end
 
-  definstance gain_hw(g :: u9), initial: 256 do
+  @spec gain_hw(u9) :: u9
+  definstance gain_hw(g), initial: 256 do
     g
   end
 
-  definstance blend_hw(b :: u9), initial: 256 do
+  @spec blend_hw(u9) :: u9
+  definstance blend_hw(b), initial: 256 do
     b
   end
 
   # the radio's demodulator, the IQ bytes in from the CPU, the frames out to it
+  @spec bench(stream(u8)) :: stream(u32)
   definstance bench(iq) do
     iq
     |> pairs()

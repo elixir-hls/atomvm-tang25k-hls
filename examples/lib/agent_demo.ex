@@ -17,7 +17,8 @@ defmodule AgentDemo do
     {n + 1 &&& 0xFFFF, n + 1 &&& 0xFFFF}
   end
 
-  definstance k_hw(k :: u16), initial: 0 do
+  @spec k_hw(u16) :: u16
+  definstance k_hw(k), initial: 0 do
     k
   end
 

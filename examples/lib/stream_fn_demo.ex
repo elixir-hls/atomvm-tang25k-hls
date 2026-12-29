@@ -38,6 +38,7 @@ defmodule StreamFnDemo do
     x |> smooth() |> smooth() |> transform(0, &running/2)
   end
 
+  @spec chain_hw(stream(s16)) :: stream(s32)
   definstance chain_hw(samples) do
     samples |> chain()
   end

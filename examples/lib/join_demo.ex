@@ -20,13 +20,15 @@ defmodule JoinDemo do
     signed(-x, 16)
   end
 
+  @spec mixer(stream(s16), stream(s16)) :: stream(s16)
   definstance mixer(left, right) do
     zip_with(left, right, &mix/2) |> map(&half/1)
   end
 
-  # the call form, and the second stream through a function of its own before the join
+  # the second stream through a function of its own before the join
+  @spec mixer2(stream(s16), stream(s16)) :: stream(s16)
   definstance mixer2(left, right) do
-    mix(left, right |> map(&neg/1)) |> map(&half/1)
+    zip_with(left, right |> map(&neg/1), &mix/2) |> map(&half/1)
   end
 
   def start do

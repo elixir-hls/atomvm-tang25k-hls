@@ -26,15 +26,17 @@ defmodule ForkDemo do
     signed(x * 2, 16)
   end
 
+  @spec tapped(stream(s16)) :: stream(s16)
   definstance tapped(x) do
     y = x |> map(&neg/1)
     y |> map(&dbl/1) |> hold(:last)
     y |> map(&dbl/1) |> map(&neg/1)
   end
 
+  @spec again(stream(s16)) :: stream(s16)
   definstance again(x) do
     y = x |> map(&neg/1)
-    y |> mix(y |> map(&dbl/1)) |> half()
+    zip_with(y, y |> map(&dbl/1), &mix/2) |> map(&half/1)
   end
 
   def start do

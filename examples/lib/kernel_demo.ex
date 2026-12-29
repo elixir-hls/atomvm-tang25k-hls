@@ -13,6 +13,7 @@ defmodule KernelDemo do
     unsigned(if(a > b, do: a * 3 + b, else: a + b * 2), 32)
   end
 
+  @spec accel(stream(u32)) :: stream(u32)
   definstance accel(words) do
     words |> map(&stream_kernel/1)
   end

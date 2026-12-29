@@ -63,18 +63,22 @@ defmodule CpuPlacementDemo do
   end
 
   # a generated kernel: the last two elements, every second one
+  @spec pairs(stream(u8)) :: stream(u9)
   definstance pairs(x), on: :cpu do
     x |> chunk_every(2, 2, :discard) |> map(&avg/1)
   end
 
+  @spec summing(stream(u8)) :: stream(u32)
   definstance summing(x), on: :cpu do
     x |> map(&inc/1) |> map(&double/1) |> transform(0, &running/2, name: :sum)
   end
 
+  @spec mixer(stream(s16), stream(s16)) :: stream(s16)
   definstance mixer(left, right), on: :cpu do
     zip_with(left, right, &mix/2) |> map(&half/1)
   end
 
+  @spec tapped(stream(s16)) :: stream(s16)
   definstance tapped(x), on: :cpu do
     y = x |> transform(0, &smooth/2)
     y |> map(&low8/1) |> hold(:last)
@@ -89,10 +93,12 @@ defmodule CpuPlacementDemo do
     ticks(1000) |> transform(0, &count/2) |> hold(:n)
   end
 
-  definstance gain(k :: u8), initial: 3, on: :cpu do
+  @spec gain(u8) :: u8
+  definstance gain(k), initial: 3, on: :cpu do
     k
   end
 
+  @spec scaled(stream(u8)) :: stream(u16)
   definstance scaled(x), on: :cpu do
     x |> map(&scale(&1, gain(:value)))
   end

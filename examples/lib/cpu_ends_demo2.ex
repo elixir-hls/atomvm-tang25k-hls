@@ -27,14 +27,17 @@ defmodule CpuEndsDemo2 do
     {n, n + 1 &&& 0xFFFF_FFFF}
   end
 
+  @spec summer(stream(u32)) :: stream(u32)
   definstance summer(words) do
     words |> transform(0, &sum/2)
   end
 
+  @spec decimator(stream(s16)) :: stream(s16)
   definstance decimator(samples) do
     samples |> chunk_every(4, 4, :discard) |> map(&fir/1)
   end
 
+  @spec gray_accel(stream(u32)) :: stream(u16)
   definstance gray_accel(pixels) do
     pixels |> map(&gray/1)
   end

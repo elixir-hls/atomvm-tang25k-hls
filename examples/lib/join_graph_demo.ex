@@ -27,18 +27,22 @@ defmodule JoinGraphDemo do
   end
 
   # a join in the middle of a pipe
+  @spec mid(stream(s16), stream(s16)) :: stream(s16)
   definstance mid(left, right) do
     left |> map(&neg/1) |> zip_with(right, &mix/2) |> map(&half/1)
   end
 
   # (a, b) joined, halved, joined with -c
+  @spec three(stream(s16), stream(s16), stream(s16)) :: stream(s16)
   definstance three(a, b, c) do
-    a |> mix(b) |> half() |> mix(c |> neg()) |> half()
+    ab = zip_with(a, b, &mix/2) |> map(&half/1)
+    zip_with(ab, c |> map(&neg/1), &mix/2) |> map(&half/1)
   end
 
   # a count from a source joined with what the CPU gives: one of each, so the count follows the input
+  @spec counted(stream(s16)) :: stream(s17)
   definstance counted(right) do
-    ticks(1000) |> map(&low16/1) |> mix(right)
+    ticks(1000) |> map(&low16/1) |> zip_with(right, &mix/2)
   end
 
   def start do

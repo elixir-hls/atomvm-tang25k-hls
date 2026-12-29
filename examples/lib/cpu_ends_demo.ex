@@ -30,15 +30,18 @@ defmodule CpuEndsDemo do
     {n, n + 1 &&& 0xFFFF_FFFF}
   end
 
+  @spec gray_accel(stream(u32)) :: stream(u16)
   definstance gray_accel(pixels) do
     pixels |> map(&gray/1)
   end
 
+  @spec halver(stream(u32)) :: stream(u32)
   definstance halver(words) do
     words |> transform(0, &halve/2)
   end
 
   # into a level: nothing comes back
+  @spec sink(stream(u32)) :: :ok
   definstance sink(words) do
     words |> transform(0, &sum/2) |> hold(:last)
   end
