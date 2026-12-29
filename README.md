@@ -144,8 +144,8 @@ check and a last line such as `PUSH OK`. Each needs its own SoC: build the kerne
 
 - **Functions and values:** `hello.ex`; `kernel_demo.ex` (a function on the CPU and as a circuit); `level_demo.ex`
   (instances of levels: a call writes, the result is held); `level_wire_demo.ex` (a level wired into a function in a
-  stream); `level_pin_demo.ex` (a pin's level wired in); `stream_fn_demo.ex` (a stream function on the CPU and in the FPGA); `state_memory_demo.ex` (a tuple of the state in the
-  FPGA's memory, `memory: [:hist]`, read whole from the CPU).
+  stream); `level_pin_demo.ex` (a pin's level wired in); `stream_fn_demo.ex` (a stream function on the CPU and in the FPGA); `state_memory_demo.ex` (tuples of the state in the
+  FPGA's memory, by their size or with `block_ram(...)`).
 - **Streams:** `join_demo.ex` and `join_graph_demo.ex` (`zip_with`, joins anywhere); `fork_demo.ex` (a stream used twice);
   `call_demo.ex` (an instance called inside an instance).
 - **The CPU ends:** `cpu_ends_demo.ex`, `cpu_ends_demo2.ex`, `cpu_ends_demo3.ex` (calls, messages, buffers, `overflow:`);

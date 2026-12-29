@@ -28,7 +28,9 @@ defmodule ButtonCounter do
   end
 
   definstance presses do
-    ticks(1000) |> sample(:button0) |> transform({0, 0}, &debounce/2) |> transform(0, &count/2, name: :count) |> pin_out(:led1)
+    n = ticks(1000) |> sample(:button0) |> transform({0, 0}, &debounce/2) |> transform(0, &count/2)
+    n |> hold(:count)
+    n |> pin_out(:led1)
   end
 
   def start do
@@ -38,7 +40,7 @@ defmodule ButtonCounter do
 
   defp loop(last) do
     :timer.sleep(500)
-    n = presses(:state, :count)
+    n = presses(:value, :count)
     if n != last, do: IO.puts("counter: #{n}")
     loop(n)
   end

@@ -30,13 +30,15 @@ defmodule FMBenchSignal do
 
   @doc """
   FMBench's chain on the CPU (its functions as Elixir) over `input` from reset, with the levels
-  `blend` and `gain`: the frames as the CPU end gives them, their count, the pilot PLL's and the level's last
-  states. Run on the host when FMBenchRef compiles.
+  `blend` and `gain`: the frames as the CPU end gives them, their count, the pilot's last window and the last
+  level. Run on the host when FMBenchRef compiles.
   """
   def expected(input, blend, gain) do
     xs = :erlang.binary_to_list(input) |> FMBench.pairs() |> FMBench.channel() |> FMBench.discriminator() |> FMBench.mpx() |> Enum.to_list()
-    {xm, pilot} = EHLS.run_cpu(&FMBench.pilot_pll/2, xs, {0, 0, 0, 0, 0, 0, 0, 0})
-    {frames, level} = EHLS.run_cpu(&FMBench.level/2, Enum.to_list(FMBench.audio(xm, blend)), 0)
+    {locked, _} = EHLS.run_cpu(&FMBench.pilot_pll/2, xs, {0, 0, 0, 0, 0, 0, 0, 0})
+    frames = for({xm, _} <- locked, do: xm) |> FMBench.audio(blend) |> Enum.to_list()
+    {_, level} = EHLS.run_cpu(&FMBench.level/2, frames, 0)
+    {_, pilot} = List.last(locked)
     frames = for f <- frames, do: FMBench.volume(f, gain)
     bin = :erlang.list_to_binary(for f <- frames, do: <<f::little-32>>)
     %{bin: bin, n: length(frames), pilot: pilot, level: level}
@@ -63,9 +65,9 @@ defmodule FMBench do
 
   The checks, each from a start: a stereo FM signal (FMBenchSignal) at full stereo and full volume; mono
   and a lower volume; pseudo-random bytes at half the blend; the stereo signal again while another process
-  reads the pilot PLL's and the level's states and writes the levels with the values they have (the output
-  unchanged), and the states read at the end against the CPU's; 200 streams while the states are read without a
-  pause (a hold anywhere in an element); the stream sent in two calls (the state
+  reads the pilot's window and the level and writes the levels with the values they have (the output
+  unchanged), and those read at the end against the CPU's; 200 streams while they are read without a
+  pause; the stream sent in two calls (the state
   goes on); a stop in the middle of a stream, a start and a stream sent at once (as from reset; no message of the
   stopped one), and 40 times so, stopped at another point each time.
 
@@ -107,12 +109,13 @@ defmodule FMBench do
     (l &&& 0xFFFF) ||| (r &&& 0xFFFF) <<< 16
   end
 
-  @spec level(u32, u16) :: {u32, u16}
+  @spec level(u32, u16) :: {u16, u16}
   def level(frame, peak) do
     v = signed(frame &&& 0xFFFF, 16)
     a = if v < 0, do: -v, else: v
     decayed = peak - (peak >>> 12)
-    {frame, if(a > decayed, do: a, else: decayed)}
+    peak2 = if a > decayed, do: a, else: decayed
+    {peak2, peak2}
   end
 
   @spec iq_pair(u8, {u8, u8}) :: {[u16], {u8, u8}}
@@ -179,7 +182,7 @@ defmodule FMBench do
 
   # the radio's pilot PLL, its window 2^10 samples
   @spec pilot_pll(s18, {u32, s32, s24, s24, u32, s32, s32, u32}) ::
-          {{s18, s20}, {u32, s32, s24, s24, u32, s32, s32, u32}}
+          {{{s18, s20}, {u8, s16, s16}}, {u32, s32, s24, s24, u32, s32, s32, u32}}
   def pilot_pll(x, st) do
     {theta, integ, i_lp, q_lp, win, si, sq, pilot} = st
     a = theta >>> 22
@@ -206,8 +209,14 @@ defmodule FMBench do
         {si2, sq2, pilot}
       end
 
-    {{x, m}, {theta2, integ2, i2, q2, win2, si3, sq3, pilot2}}
+    window = {win2 >>> 10 &&& 0xFF, signed(pilot2 &&& 0xFFFF, 16), signed(pilot2 >>> 16, 16)}
+    {{{x, m}, window}, {theta2, integ2, i2, q2, win2, si3, sq3, pilot2}}
   end
+
+  @spec channels({{s18, s20}, {u8, s16, s16}}) :: {s18, s20}
+  def channels({xm, _window}), do: xm
+  @spec window({{s18, s20}, {u8, s16, s16}}) :: {u8, s16, s16}
+  def window({_xm, window}), do: window
 
   @spec stereo_tap(tuple({s18, s20}, 225)) :: {s22, s22}
   def stereo_tap(w) do
@@ -277,15 +286,12 @@ defmodule FMBench do
   # the radio's demodulator, the IQ bytes in from the CPU, the frames out to it
   @spec bench(stream(u8)) :: stream(u32)
   definstance bench(iq) do
-    iq
-    |> pairs()
-    |> channel()
-    |> discriminator()
-    |> mpx()
-    |> transform({0, 0, 0, 0, 0, 0, 0, 0}, &pilot_pll/2, name: :pilot)
-    |> audio(blend_hw(:value))
-    |> transform(0, &level/2, name: :level)
-    |> map(&volume(&1, gain_hw(:value)))
+    locked = iq |> pairs() |> channel() |> discriminator() |> mpx() |> transform({0, 0, 0, 0, 0, 0, 0, 0}, &pilot_pll/2)
+    locked |> map(&window/1) |> hold(:pilot)
+
+    frames = locked |> map(&channels/1) |> audio(blend_hw(:value))
+    frames |> transform(0, &level/2) |> hold(:level)
+    frames |> map(&volume(&1, gain_hw(:value)))
   end
 
   # -- the checks --
@@ -306,13 +312,13 @@ defmodule FMBench do
               "the pilot #{pilot_level(stereo.pilot)}")
 
     run("stereo, full volume", @stereo, stereo, 256, 256)
-    check("... the pilot PLL's state read at the end is the CPU's", same_pilot(bench(:state, :pilot), stereo.pilot))
-    check("... the level's state too", bench(:state, :level) == stereo.level)
+    check("... the pilot's last window is the CPU's", bench(:value, :pilot) == stereo.pilot)
+    check("... the level too", bench(:value, :level) == stereo.level)
 
     run("mono, volume 64", @stereo, FMBenchRef.mono(), 0, 64)
     run("pseudo-random bytes, blend 128", @noise, FMBenchRef.noise(), 128, 256)
 
-    # the states read and the levels written (with the values they have) all the while
+    # the window and the level read and the levels written (with the values they have) all the while
     restart(256, 256)
     me = self()
     reader = spawn(fn -> busy_reader(me, 0) end)
@@ -323,11 +329,10 @@ defmodule FMBench do
     after
       10_000 -> -1
     end
-    check("stereo while the states are read and the levels written (#{reads} times)", out == stereo.bin and reads > 0)
-    check("... the pilot PLL's state at the end", same_pilot(bench(:state, :pilot), stereo.pilot))
+    check("stereo while they are read and the levels written (#{reads} times)", out == stereo.bin and reads > 0)
+    check("... the pilot's last window", bench(:value, :pilot) == stereo.pilot)
 
-    # many streams while the states are read without a pause: a hold of the pilot PLL's stage falls anywhere in
-    # its elements (the FM radio's stream once stopped so, a kernel and its adapter waiting for each other)
+    # many streams while they are read without a pause
     reader = spawn(fn -> busy_reader(me, 0) end)
     {good, why} = stress(stereo, @stress, 0)
     send(reader, :stop)
@@ -336,7 +341,7 @@ defmodule FMBench do
     after
       10_000 -> -1
     end
-    check("#{@stress} streams while the states are read (#{reads} times): #{good} right#{why}", good == @stress and reads > 0)
+    check("#{@stress} streams while they are read (#{reads} times): #{good} right#{why}", good == @stress and reads > 0)
 
     # in two calls: the stage states go on
     restart(256, 256)
@@ -428,13 +433,7 @@ defmodule FMBench do
     bench(:start)
   end
 
-  # the states as their fields' bits (the CPU's integers may be negative)
-  @pilot_bits [32, 32, 24, 24, 22, 32, 32, 32]
-  defp same_pilot(a, b) when is_tuple(a) and is_tuple(b), do: bits(a) == bits(b)
-  defp same_pilot(_, _), do: false
-  defp bits(t), do: for({v, n} <- :lists.zip(:erlang.tuple_to_list(t), @pilot_bits), do: v &&& (1 <<< n) - 1)
-
-  defp pilot_level({_, _, _, _, _, _, _, p}), do: "in-phase #{signed(p &&& 0xFFFF, 16)}, quadrature #{signed(p >>> 16 &&& 0xFFFF, 16)}"
+  defp pilot_level({n, i, q}), do: "in-phase #{i}, quadrature #{q} (window #{n})"
 
   defp first_difference(out, exp) when is_binary(out) and byte_size(out) == byte_size(exp) do
     if out == exp, do: "", else: " (frame #{differs_at(out, exp, 0)} differs)"
@@ -451,8 +450,8 @@ defmodule FMBench do
       :stop -> send(parent, {:reads, n})
     after
       0 ->
-        _ = bench(:state, :pilot)
-        _ = bench(:state, :level)
+        _ = bench(:value, :pilot)
+        _ = bench(:value, :level)
         blend_hw(256)
         gain_hw(256)
         busy_reader(parent, n + 1)

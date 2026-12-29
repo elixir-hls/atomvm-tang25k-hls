@@ -6,7 +6,7 @@ LCD の初期化・描画・RLE の展開・SPI ワード送信、XPT2046 のポ
 プッシュとスライドの状態判定は `lib/panel_circuits.ex` のクロック同期 `transform` で記述する。
 `lib/panel_art.ex` は配置から画像 ROM、描画窓、タッチの ADC 範囲を計算する。
 描画回路は状態の `address` で `Enum.at(@art, address)` を引き、
-`rom: [:art]` でこの表をブロック RAM に置く。アドレスを更新した次の相（`phase_rom_wait`）で
+コンパイラーが大きさと読み方からこの表をブロック RAM に置く。アドレスを更新した次の相（`phase_rom_wait`）で
 1 クロック待ってから、読み出した語を使う。LCD の初期化コマンド表は `@lcd_init` に置く。
 
 `EHLS.VirtualPanel.circuits/0` が実機用回路を指定する。`endpoints/1` の

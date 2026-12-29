@@ -51,9 +51,9 @@ defmodule CpuEndsDemo do
     ticks(10) |> transform(0, &count/2)
   end
 
-  # state only
+  # no end on the CPU, its last value read
   definstance closed do
-    ticks(1000) |> transform(0, &count/2, name: :count) |> run()
+    ticks(1000) |> transform(0, &count/2) |> hold(:count)
   end
 
   def start do
@@ -147,10 +147,10 @@ defmodule CpuEndsDemo do
     check(":stopped as an answer", slow(:request, :out, 1) == {:error, :stopped})
     slow(:start)
 
-    # closed: the state moves, no end
-    n0 = closed(:state, :count)
+    # closed: the value moves, no end
+    n0 = closed(:value, :count)
     :timer.sleep(20)
-    check("closed: runs from reset, with no call", closed(:state, :count) > n0 and n0 > 0)
+    check("closed: runs from reset, with no call", closed(:value, :count) > n0 and n0 > 0)
 
     # what a call costs
     for n <- [1, 16, 1024, 16384] do

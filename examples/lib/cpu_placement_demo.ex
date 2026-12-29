@@ -70,7 +70,7 @@ defmodule CpuPlacementDemo do
 
   @spec summing(stream(u8)) :: stream(u32)
   definstance summing(x), on: :cpu do
-    x |> map(&inc/1) |> map(&double/1) |> transform(0, &running/2, name: :sum)
+    x |> map(&inc/1) |> map(&double/1) |> transform(0, &running/2)
   end
 
   @spec mixer(stream(s16), stream(s16)) :: stream(s16)
@@ -114,7 +114,7 @@ defmodule CpuPlacementDemo do
   defp checks do
     # a list in, a list out; the state goes on across calls; :start starts again; :stop stops
     check("a list", summing([1, 2]) == [4, 10])
-    check("the state across calls", summing([3]) == [18] and summing(:state, :sum) == 18)
+    check("the state across calls", summing([3]) == [18] and summing([0]) == [20])
     check("start again", summing(:start) == :ok and summing([1]) == [4])
     check("stopped", summing(:stop) == :ok and summing([1]) == {:error, :stopped})
     summing(:start)

@@ -390,7 +390,6 @@ defmodule EHLS.VirtualPanel.Circuits do
     |> transform(
       {14, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1},
       &render_step/2,
-      rom: [:art],
       initial: {0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0}
     )
     |> output([
