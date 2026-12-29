@@ -6,16 +6,10 @@ defmodule EHLS.HID do
   The low byte is the USB HID Keyboard/Keypad usage ID.
   Bit 8 is set for a press and clear for a release.
   """
-  @behaviour EHLS.Blocks
-
-  @impl true
-  def soc, do: :litex
+  use EHLS.Blocks
 
   @impl true
   def blocks, do: %{hid_key_events: {:source, 0}}
-
-  @impl true
-  def peripherals, do: []
 
   @impl true
   def gateware, do: "hls_hid"

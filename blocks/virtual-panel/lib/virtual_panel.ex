@@ -2,28 +2,26 @@ defmodule EHLS.VirtualPanel do
   @moduledoc """
   FPGA-driven virtual LED panel for the ILI9486 display on Dock J6.
 
-  `virtual_leds_out(initial)` holds the latest word on the LED output
-  wires. Bit 0 is the upper-left LED; bits increase across each row.
-  Configure `:columns` and `:rows` in the block options.
+  `virtual_leds_out()` at the end of a pipeline shows its latest word on the
+  LEDs. Bit 0 is the upper-left LED; bits increase across each row.
+  Configure `:columns` and `:rows` in the block options, and with `:initial`
+  the LEDs lit before the first word (`0`, none).
   """
-  @behaviour EHLS.Blocks
-
-  @impl true
-  def soc, do: :litex
-
-  @impl true
-  def blocks, do: %{virtual_leds_out: {:sink, 1}}
-
-  @impl true
-  def types, do: %{virtual_leds_out: {:u64, nil}}
+  use EHLS.Blocks
 
   @impl true
   def options(options) do
-    options = Keyword.validate!(options, columns: 8, rows: 1, parts: [])
+    options = Keyword.validate!(options, columns: 8, rows: 1, parts: [], initial: 0)
     {columns, rows} = {options[:columns], options[:rows]}
 
     unless columns in 1..10 and rows in 1..6 do
       raise ArgumentError, "VirtualPanel expects 1..10 columns and 1..6 rows"
+    end
+
+    initial = options[:initial]
+
+    unless is_integer(initial) and initial >= 0 and initial < Bitwise.bsl(1, columns * rows) do
+      raise ArgumentError, "VirtualPanel: initial: must fit in #{columns * rows} LED bits"
     end
 
     parts = options[:parts]
@@ -60,7 +58,7 @@ defmodule EHLS.VirtualPanel do
       raise ArgumentError, "VirtualPanel: #{left.name} overlaps #{right.name}"
     end
 
-    %{columns: columns, rows: rows, parts: placed}
+    %{columns: columns, rows: rows, parts: placed, initial: initial}
   end
 
   defp part_position!(name, opts) do
@@ -83,9 +81,6 @@ defmodule EHLS.VirtualPanel do
         raise ArgumentError, "VirtualPanel #{name}: specify exactly one of :cell or :at"
     end
   end
-
-  @impl true
-  def circuits, do: [EHLS.VirtualPanel.Circuits]
 
   @impl true
   def endpoints(%{parts: parts}) do
@@ -169,17 +164,10 @@ defmodule EHLS.VirtualPanel do
     }
 
   @impl true
-  def check_stage(:virtual_leds_out, [initial], %{last: last, named: named}) do
+  def check_stage(:virtual_leds_out, [], %{named: named}) do
     if named == 1,
       do: raise(ArgumentError, "VirtualPanel parts use output(name) instead of virtual_leds_out")
-
-    unless is_integer(initial) and initial >= 0 and initial < Bitwise.bsl(1, last + 1) do
-      raise ArgumentError, "virtual_leds_out: initial value must fit in #{last + 1} LED bits"
-    end
   end
-
-  @impl true
-  def peripherals, do: []
 
   @impl true
   def gateware, do: "hls_virtual_panel"

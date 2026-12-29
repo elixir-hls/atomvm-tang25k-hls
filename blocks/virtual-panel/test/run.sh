@@ -6,9 +6,11 @@ trap 'rm -rf -- "$work"' EXIT
 cd "$work"
 source "$root/test/compile.sh"
 mode="${1:-default}"
-options='[]'
+options='[initial: 1]'
 if [ "$mode" = grid ]; then
-    options='[columns: 3, rows: 2]'
+    options='[columns: 3, rows: 2, initial: 1]'
+elif [ "$mode" = compare ]; then
+    options='[]'
 fi
 compile_panel "$options" 1000
 layout="$(python3 "$root/test/wiring.py" "$work/build/hw" "$mode")"

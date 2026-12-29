@@ -1,6 +1,8 @@
 defmodule VirtualLedDemo do
   @moduledoc """
-  Rotate an LED bitmask using a Dock USB keyboard.
+  Rotate an LED bitmask using a Dock USB keyboard. The first LED is lit
+  before the first key with the panel's option `initial: 1`
+  (`examples/virtual_panel_options.exs grid`).
   """
 
   use EHLS, blocks: [EHLS.HID, EHLS.VirtualPanel]
@@ -45,6 +47,6 @@ defmodule VirtualLedDemo do
   definstance keyboard_leds do
     hid_key_events()
     |> transform(1, &rotate_leds/2)
-    |> virtual_leds_out(1)
+    |> virtual_leds_out()
   end
 end

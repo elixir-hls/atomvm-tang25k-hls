@@ -4,8 +4,8 @@ defmodule EHLS.VirtualPanel.LayoutCircuits do
   alias EHLS.VirtualPanel.Art
 
   defmacro define_levels do
-    %{parts: parts} = VirtualPanel.circuit_options(__CALLER__)
-    levels(parts)
+    %{parts: parts, initial: initial} = VirtualPanel.circuit_options(__CALLER__)
+    levels(parts, initial)
   end
 
   defmacro define_touch do
@@ -64,7 +64,7 @@ defmodule EHLS.VirtualPanel.LayoutCircuits do
     end
   end
 
-  defp levels([]) do
+  defp levels([], initial) do
     quote do
       @spec led_at({u64, u8}) :: u1
       def led_at({levels, slot}) do
@@ -72,12 +72,13 @@ defmodule EHLS.VirtualPanel.LayoutCircuits do
       end
 
       definstance drawing_levels, on: :fpga do
-        {input(:virtual_leds_out), input(:vp_scan)} |> led_at() |> output(:vp_level)
+        leds = input(:virtual_leds_out) |> to_value(initial: unquote(initial))
+        {leds, input(:vp_scan)} |> led_at() |> output(:vp_level)
       end
     end
   end
 
-  defp levels(parts) do
+  defp levels(parts, _initial) do
     slot = Macro.var(:slot, nil)
 
     switch_indices =

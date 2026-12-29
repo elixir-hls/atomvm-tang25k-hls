@@ -1,7 +1,7 @@
 options =
   case System.argv() do
     ["grid"] ->
-      [columns: 8, rows: 3]
+      [columns: 8, rows: 3, initial: 1]
 
     ["parts"] ->
       [
