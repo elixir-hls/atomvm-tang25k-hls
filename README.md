@@ -174,7 +174,7 @@ cd examples && ../scripts/build_kernel.sh lib/gpio_demo.ex && ../scripts/build_s
 ../scripts/build_ex.sh gpio_demo GpioDemo && ../scripts/run.sh gpio_demo
 ```
 
-Applications: [atomvm-fm-radio](https://github.com/elixir-hls/atomvm-fm-radio) (a stereo
+Applications: [elixir-hls-fm-radio](https://github.com/elixir-hls/elixir-hls-fm-radio) (a stereo
 FM radio whose whole demodulator is Elixir in the FPGA).
 
 ## License
