@@ -5,19 +5,23 @@ defmodule PushDemo do
   """
   use EHLS
 
-  defhls plus(x :: u16) :: u16 do
-    x + 1000
+  @spec plus(u16) :: u16
+  def plus(x) do
+    x + 1000 &&& 0xFFFF
   end
 
-  defhls swap(p :: {u8, s16}) :: {s16, u8} do
+  @spec swap({u8, s16}) :: {s16, u8}
+  def swap(p) do
     {a, b} = p
     {b, a}
   end
 
+  @spec one(stream(u16)) :: stream(u16)
   definstance one(x) do
     x |> map(&plus/1)
   end
 
+  @spec pair(stream({u8, s16})) :: stream({s16, u8})
   definstance pair(p) do
     p |> map(&swap/1)
   end
@@ -45,7 +49,7 @@ defmodule PushDemo do
     for v <- :lists.seq(100, 109), do: push(v)
     got =
       receive do
-        {:one, :out, bin} -> EHLS.unpack(bin, 16)
+        {:one, :out, bin} -> EHLS.unpack(bin, :u16)
       after
         3000 -> []
       end

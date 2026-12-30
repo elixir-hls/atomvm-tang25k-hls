@@ -6,31 +6,37 @@ defmodule ForkDemo do
   """
   use EHLS
 
-  defhls mix(a :: s16, b :: s16) :: s17 do
+  @spec mix(s16, s16) :: s17
+  def mix(a, b) do
     a + b
   end
 
-  defhls half(x :: s17) :: s16 do
+  @spec half(s17) :: s16
+  def half(x) do
     x >>> 1
   end
 
-  defhls neg(x :: s16) :: s16 do
-    -x
+  @spec neg(s16) :: s16
+  def neg(x) do
+    signed(-x, 16)
   end
 
-  defhls dbl(x :: s16) :: s16 do
-    x * 2
+  @spec dbl(s16) :: s16
+  def dbl(x) do
+    signed(x * 2, 16)
   end
 
+  @spec tapped(stream(s16)) :: stream(s16)
   definstance tapped(x) do
     y = x |> map(&neg/1)
     y |> map(&dbl/1) |> hold(:last)
     y |> map(&dbl/1) |> map(&neg/1)
   end
 
+  @spec again(stream(s16)) :: stream(s16)
   definstance again(x) do
     y = x |> map(&neg/1)
-    y |> mix(y |> map(&dbl/1)) |> half()
+    zip_with(y, y |> map(&dbl/1), &mix/2) |> map(&half/1)
   end
 
   def start do

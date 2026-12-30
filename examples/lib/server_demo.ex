@@ -6,19 +6,23 @@ defmodule ServerDemo do
   """
   use EHLS
 
-  defhls inc(x :: u16) :: u16 do
-    x + 1
+  @spec inc(u16) :: u16
+  def inc(x) do
+    x + 1 &&& 0xFFFF
   end
 
-  defhls dbl(x :: u16) :: u16 do
-    x * 2
+  @spec dbl(u16) :: u16
+  def dbl(x) do
+    x * 2 &&& 0xFFFF
   end
 
+  @spec inc_hw(stream(u16)) :: stream(u16)
   definstance inc_hw(words) do
     words |> map(&inc/1)
   end
 
-  definstance k_hw(k :: u16), initial: 0 do
+  @spec k_hw(u16) :: u16
+  definstance k_hw(k), initial: 0 do
     k
   end
 
@@ -26,6 +30,7 @@ defmodule ServerDemo do
     changes(k_hw(:value)) |> EHLS.PubSub.broadcast(:k)
   end
 
+  @spec cut(stream(u16)) :: stream(u16)
   definstance cut(words) do
     words |> map(&inc/1) |> map(&dbl/1, on: :cpu) |> map(&inc/1)
   end

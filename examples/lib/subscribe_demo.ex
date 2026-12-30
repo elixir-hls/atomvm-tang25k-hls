@@ -6,12 +6,14 @@ defmodule SubscribeDemo do
   """
   use EHLS
 
-  defhls count(_x :: u32, n :: u16) :: {u16, u16} do
-    {n + 1, n + 1}
+  @spec count(u32, u16) :: {[u16], u16}
+  def count(_x, n) do
+    {[n + 1 &&& 0xFFFF], n + 1 &&& 0xFFFF}
   end
 
-  defhls dbl(x :: u32) :: u32 do
-    x * 2
+  @spec dbl(u32) :: u32
+  def dbl(x) do
+    x * 2 &&& 0xFFFF_FFFF
   end
 
   definstance ticker do

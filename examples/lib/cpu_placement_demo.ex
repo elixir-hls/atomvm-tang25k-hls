@@ -2,68 +2,83 @@ defmodule CpuPlacementDemo do
   @moduledoc """
   Instances placed on the CPU (elixir-hls, `on: :cpu`): the same calls as an instance in the FPGA, run by a
   process on AtomVM; with EHLS_CPU=nif their stages run as C, as machine code (the hwnif NIFs). The checks of elixir-hls'
-  host test (priv/backend/atomvm/test/ehls_placement_test.erl), then the time per element. `PLACEMENT OK` at
+  host test (elixir-hls, ehls_atomvm/test/ehls_placement_test.erl), then the time per element. `PLACEMENT OK` at
   the end.
   """
   use EHLS
 
-  defhls inc(x :: u8) :: u8 do
-    x + 1
+  @spec inc(u8) :: u8
+  def inc(x) do
+    x + 1 &&& 0xFF
   end
 
-  defhls double(x :: u8) :: u16 do
+  @spec double(u8) :: u16
+  def double(x) do
     x * 2
   end
 
-  defhls running(x :: u16, acc :: u32) :: {u32, u32} do
-    {acc + x, acc + x}
+  @spec running(u16, u32) :: {[u32], u32}
+  def running(x, acc) do
+    {[acc + x &&& 0xFFFF_FFFF], acc + x &&& 0xFFFF_FFFF}
   end
 
-  defhls mix(a :: s16, b :: s16) :: s17 do
+  @spec mix(s16, s16) :: s17
+  def mix(a, b) do
     a + b
   end
 
-  defhls half(x :: s17) :: s16 do
+  @spec half(s17) :: s16
+  def half(x) do
     x >>> 1
   end
 
-  defhls smooth(x :: s16, y :: s16) :: {s16, s16} do
-    {(x + y) >>> 1, x}
+  @spec smooth(s16, s16) :: {[s16], s16}
+  def smooth(x, y) do
+    {[(x + y) >>> 1], x}
   end
 
-  defhls low8(x :: s16) :: u8 do
+  @spec low8(s16) :: u8
+  def low8(x) do
     x &&& 0xFF
   end
 
-  defhls id(x :: u32) :: u32 do
+  @spec id(u32) :: u32
+  def id(x) do
     x
   end
 
-  defhls count(_x :: u32, n :: u32) :: {u32, u32} do
-    {n + 1, n + 1}
+  @spec count(u32, u32) :: {[u32], u32}
+  def count(_x, n) do
+    {[n + 1 &&& 0xFFFF_FFFF], n + 1 &&& 0xFFFF_FFFF}
   end
 
-  defhls scale(x :: u8, k :: u8) :: u16 do
+  @spec scale(u8, u8) :: u16
+  def scale(x, k) do
     x * k
   end
 
-  defhls avg(w :: tuple(u8, 2)) :: u9 do
+  @spec avg(tuple(u8, 2)) :: u9
+  def avg(w) do
     elem(w, 0) + elem(w, 1)
   end
 
   # a generated kernel: the last two elements, every second one
+  @spec pairs(stream(u8)) :: stream(u9)
   definstance pairs(x), on: :cpu do
     x |> chunk_every(2, 2, :discard) |> map(&avg/1)
   end
 
+  @spec summing(stream(u8)) :: stream(u32)
   definstance summing(x), on: :cpu do
-    x |> map(&inc/1) |> map(&double/1) |> transform(0, &running/2, name: :sum)
+    x |> map(&inc/1) |> map(&double/1) |> transform(0, &running/2)
   end
 
+  @spec mixer(stream(s16), stream(s16)) :: stream(s16)
   definstance mixer(left, right), on: :cpu do
     zip_with(left, right, &mix/2) |> map(&half/1)
   end
 
+  @spec tapped(stream(s16)) :: stream(s16)
   definstance tapped(x), on: :cpu do
     y = x |> transform(0, &smooth/2)
     y |> map(&low8/1) |> hold(:last)
@@ -78,10 +93,12 @@ defmodule CpuPlacementDemo do
     ticks(1000) |> transform(0, &count/2) |> hold(:n)
   end
 
-  definstance gain(k :: u8), initial: 3, on: :cpu do
+  @spec gain(u8) :: u8
+  definstance gain(k), initial: 3, on: :cpu do
     k
   end
 
+  @spec scaled(stream(u8)) :: stream(u16)
   definstance scaled(x), on: :cpu do
     x |> map(&scale(&1, gain(:value)))
   end
@@ -97,7 +114,7 @@ defmodule CpuPlacementDemo do
   defp checks do
     # a list in, a list out; the state goes on across calls; :start starts again; :stop stops
     check("a list", summing([1, 2]) == [4, 10])
-    check("the state across calls", summing([3]) == [18] and summing(:state, :sum) == 18)
+    check("the state across calls", summing([3]) == [18] and summing([0]) == [20])
     check("start again", summing(:start) == :ok and summing([1]) == [4])
     check("stopped", summing(:stop) == :ok and summing([1]) == {:error, :stopped})
     summing(:start)

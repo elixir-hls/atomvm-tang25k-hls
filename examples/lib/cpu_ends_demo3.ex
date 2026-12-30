@@ -5,8 +5,9 @@ defmodule CpuEndsDemo3 do
   """
   use EHLS
 
-  defhls count(_x :: u32, n :: u32) :: {u32, u32} do
-    {n, n + 1}
+  @spec count(u32, u32) :: {[u32], u32}
+  def count(_x, n) do
+    {[n], n + 1 &&& 0xFFFF_FFFF}
   end
 
   # 256 words gather, nobody reading

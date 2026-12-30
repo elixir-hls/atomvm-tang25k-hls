@@ -2,10 +2,12 @@ defmodule CallFir do
   @moduledoc "An instance of streams in a module of its own, called inside CallDemo.outer."
   use EHLS
 
-  defhls neg(x :: s16) :: s16 do
-    -x
+  @spec neg(s16) :: s16
+  def neg(x) do
+    signed(-x, 16)
   end
 
+  @spec fir_hw(stream(s16)) :: stream(s16)
   definstance fir_hw(x) do
     x |> map(&neg/1)
   end
@@ -19,18 +21,22 @@ defmodule CallDemo do
   """
   use EHLS
 
-  defhls dbl(x :: s16) :: s16 do
-    x * 2
+  @spec dbl(s16) :: s16
+  def dbl(x) do
+    signed(x * 2, 16)
   end
 
-  defhls inc(x :: s16) :: s16 do
-    x + 1
+  @spec inc(s16) :: s16
+  def inc(x) do
+    signed(x + 1, 16)
   end
 
+  @spec inner(stream(s16)) :: stream(s16)
   definstance inner(x) do
     x |> map(&inc/1)
   end
 
+  @spec outer(stream(s16)) :: stream(s16)
   definstance outer(samples) do
     samples |> map(&dbl/1) |> inner() |> CallFir.fir_hw() |> map(&dbl/1)
   end

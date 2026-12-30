@@ -4,8 +4,8 @@ defmodule EHLS.VirtualPanel.LayoutCircuits do
   alias EHLS.VirtualPanel.Art
 
   defmacro define_levels do
-    %{parts: parts} = VirtualPanel.circuit_options(__CALLER__)
-    levels(parts)
+    %{parts: parts, initial: initial} = VirtualPanel.circuit_options(__CALLER__)
+    levels(parts, initial)
   end
 
   defmacro define_touch do
@@ -64,19 +64,21 @@ defmodule EHLS.VirtualPanel.LayoutCircuits do
     end
   end
 
-  defp levels([]) do
+  defp levels([], initial) do
     quote do
-      defhls led_at({levels, slot} :: {u64, u8}) :: u1 do
-        levels >>> slot
+      @spec led_at({u64, u8}) :: u1
+      def led_at({levels, slot}) do
+        levels >>> slot &&& 1
       end
 
       definstance drawing_levels, on: :fpga do
-        {input(:virtual_leds_out), input(:vp_scan)} |> led_at() |> output(:vp_level)
+        leds = input(:virtual_leds_out) |> to_value(initial: unquote(initial))
+        {leds, input(:vp_scan)} |> led_at() |> output(:vp_level)
       end
     end
   end
 
-  defp levels(parts) do
+  defp levels(parts, _initial) do
     slot = Macro.var(:slot, nil)
 
     switch_indices =
@@ -120,10 +122,8 @@ defmodule EHLS.VirtualPanel.LayoutCircuits do
     selection = or_all(selections)
 
     quote do
-      defhls led_at(
-               unquote({:{}, [], [slot | fields]}) ::
-                 unquote({:{}, [], [Macro.var(:u8, nil) | types]})
-             ) :: u1 do
+      @spec led_at(unquote({:{}, [], [Macro.var(:u8, nil) | types]})) :: u1
+      def led_at(unquote({:{}, [], [slot | fields]})) do
         unquote(selection)
       end
 
@@ -152,7 +152,8 @@ defmodule EHLS.VirtualPanel.LayoutCircuits do
       end
 
     quote do
-      defhls hit_mask({unquote(x), unquote(y)} :: {u12, u12}) :: u32 do
+      @spec hit_mask({u12, u12}) :: u32
+      def hit_mask({unquote(x), unquote(y)}) do
         unquote(or_all(hits))
       end
 
@@ -169,8 +170,9 @@ defmodule EHLS.VirtualPanel.LayoutCircuits do
       wire = if kind == :slide, do: :vp_slides, else: :vp_pushes
 
       quote do
-        defhls unquote(extract)(mask :: u32) :: u1 do
-          mask >>> unquote(index)
+        @spec unquote(extract)(u32) :: u1
+        def unquote(extract)(mask) do
+          mask >>> unquote(index) &&& 1
         end
 
         definstance unquote(instance)(), on: :fpga do

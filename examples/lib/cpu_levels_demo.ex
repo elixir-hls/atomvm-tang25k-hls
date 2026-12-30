@@ -6,18 +6,22 @@ defmodule CpuLevelsDemo do
   """
   use EHLS
 
-  defhls inc(x :: u16) :: u16 do
-    x + 1
+  @spec inc(u16) :: u16
+  def inc(x) do
+    x + 1 &&& 0xFFFF
   end
 
-  defhls scale(x :: u16, k :: u8) :: u16 do
-    x * k
+  @spec scale(u16, u8) :: u16
+  def scale(x, k) do
+    x * k &&& 0xFFFF
   end
 
-  definstance k_hw(k :: u8), initial: 3 do
+  @spec k_hw(u8) :: u8
+  definstance k_hw(k), initial: 3 do
     k
   end
 
+  @spec run(stream(u16)) :: stream(u16)
   definstance run(words) do
     words |> map(&inc/1) |> map(&scale(&1, k_hw(:value)), on: :cpu) |> map(&inc/1)
   end

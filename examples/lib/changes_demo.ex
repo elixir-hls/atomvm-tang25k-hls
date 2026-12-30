@@ -6,11 +6,13 @@ defmodule ChangesDemo do
   """
   use EHLS
 
-  defhls big?(x :: u16) :: u1 do
+  @spec big?(u16) :: u1
+  def big?(x) do
     if x > 100, do: 1, else: 0
   end
 
-  definstance k_hw(k :: u16), initial: 0 do
+  @spec k_hw(u16) :: u16
+  definstance k_hw(k), initial: 0 do
     k
   end
 

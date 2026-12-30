@@ -7,16 +7,19 @@ defmodule LevelPinDemo do
   """
   use EHLS, blocks: [{EHLS.GPIO, board: [:led0, :led1, :button0, :button1]}]
 
-  defhls gate(x :: s16, on :: u1) :: s16 do
+  @spec gate(s16, u1) :: s16
+  def gate(x, on) do
     if on == 1, do: x, else: 0
   end
 
+  @spec by_led(stream(s16)) :: stream(s16)
   definstance by_led(words) do
     words |> map(&gate(&1, EHLS.GPIO.read(:led0)))
   end
 
+  @spec by_button(stream(s16)) :: stream(s16)
   definstance by_button(words) do
-    gate(words, EHLS.GPIO.read(:button0))
+    words |> map(&gate(&1, EHLS.GPIO.read(:button0)))
   end
 
   def start do

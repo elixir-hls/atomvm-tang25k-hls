@@ -6,35 +6,43 @@ defmodule JoinGraphDemo do
   """
   use EHLS
 
-  defhls mix(a :: s16, b :: s16) :: s17 do
+  @spec mix(s16, s16) :: s17
+  def mix(a, b) do
     a + b
   end
 
-  defhls half(x :: s17) :: s16 do
+  @spec half(s17) :: s16
+  def half(x) do
     x >>> 1
   end
 
-  defhls neg(x :: s16) :: s16 do
-    -x
+  @spec neg(s16) :: s16
+  def neg(x) do
+    signed(-x, 16)
   end
 
-  defhls low16(x :: u32) :: s16 do
-    x
+  @spec low16(u32) :: s16
+  def low16(x) do
+    signed(x, 16)
   end
 
   # a join in the middle of a pipe
+  @spec mid(stream(s16), stream(s16)) :: stream(s16)
   definstance mid(left, right) do
     left |> map(&neg/1) |> zip_with(right, &mix/2) |> map(&half/1)
   end
 
   # (a, b) joined, halved, joined with -c
+  @spec three(stream(s16), stream(s16), stream(s16)) :: stream(s16)
   definstance three(a, b, c) do
-    a |> mix(b) |> half() |> mix(c |> neg()) |> half()
+    ab = zip_with(a, b, &mix/2) |> map(&half/1)
+    zip_with(ab, c |> map(&neg/1), &mix/2) |> map(&half/1)
   end
 
   # a count from a source joined with what the CPU gives: one of each, so the count follows the input
+  @spec counted(stream(s16)) :: stream(s17)
   definstance counted(right) do
-    ticks(1000) |> map(&low16/1) |> mix(right)
+    ticks(1000) |> map(&low16/1) |> zip_with(right, &mix/2)
   end
 
   def start do

@@ -6,7 +6,8 @@ defmodule EventOptionsDemo do
   """
   use EHLS
 
-  definstance k_hw(k :: u16), initial: 0 do
+  @spec k_hw(u16) :: u16
+  definstance k_hw(k), initial: 0 do
     k
   end
 

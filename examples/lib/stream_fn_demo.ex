@@ -1,38 +1,49 @@
 defmodule StreamFnDemo do
   @moduledoc """
-  A chain with a name: the same stream function on the CPU, as a list, and in the FPGA, as an instance using it twice; the
-  results compared. `STREAM FN OK` at the end.
+  A chain with a name: the same stream function on the CPU, over a list, and in the FPGA, as an instance using it twice; the
+  results compared. On the CPU it is Elixir's lazy `Stream`, which the board's AtomVM does not have, so the expected
+  results are computed on the host when it compiles (StreamFnDemo.Expected). `STREAM FN OK` at the end.
   """
   use EHLS
+  import EHLS.Stream
   import Bitwise
 
-  defhls running(x :: s16, s :: s32) :: {s32, s32} do
-    {s + x, s + x}
+  @spec running(s16, s32) :: {[s32], s32}
+  def running(x, s) do
+    {[signed(s + x, 32)], signed(s + x, 32)}
   end
 
-  defhls avg(w :: tuple(s16, 2)) :: s17 do
+  @spec avg(tuple(s16, 2)) :: s17
+  def avg(w) do
     elem(w, 0) + elem(w, 1)
   end
 
-  defhls low(x :: s32) :: s16 do
-    x
+  @spec low(s32) :: s16
+  def low(x) do
+    signed(x, 16)
   end
 
-  defhls wide(x :: s17) :: s16 do
+  @spec wide(s17) :: s16
+  def wide(x) do
     x >>> 1
   end
 
-  defhls smooth(x :: stream(s16)) :: stream(s16) do
-    x |> chunk_every(2, 2, :discard) |> map(&avg/1) |> wide()
+  @spec smooth(stream(s16)) :: stream(s16)
+  def smooth(x) do
+    x |> chunk_every(2, 2, :discard) |> map(&avg/1) |> map(&wide/1)
   end
 
-  defhls chain(x :: stream(s16)) :: stream(s32) do
+  @spec chain(stream(s16)) :: stream(s32)
+  def chain(x) do
     x |> smooth() |> smooth() |> transform(0, &running/2)
   end
 
+  @spec chain_hw(stream(s16)) :: stream(s32)
   definstance chain_hw(samples) do
     samples |> chain()
   end
+
+  def samples, do: for(i <- 1..1024, do: rem(i * 7919, 4096) - 2048)
 
   def start do
     parent = self()
@@ -44,8 +55,8 @@ defmodule StreamFnDemo do
 
   defp checks do
     :timer.sleep(50)
-    in_list = for i <- 1..1024, do: rem(i * 7919, 4096) - 2048
-    expected = chain(in_list)
+    in_list = samples()
+    expected = StreamFnDemo.Expected.list()
     input = EHLS.Check.to_binary(in_list, 2)
     chain_hw(:stop)
     chain_hw(:start)
@@ -67,4 +78,11 @@ defmodule StreamFnDemo do
     :erlang.put(:failed, true)
     IO.puts("FAIL #{label}")
   end
+end
+
+defmodule StreamFnDemo.Expected do
+  @moduledoc "What StreamFnDemo.chain/1 gives for its samples, computed on the host at compile time."
+  @list StreamFnDemo.samples() |> StreamFnDemo.chain() |> Enum.to_list()
+
+  def list, do: @list
 end

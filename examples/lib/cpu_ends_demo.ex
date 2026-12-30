@@ -8,33 +8,40 @@ defmodule CpuEndsDemo do
   use EHLS
   import Bitwise
 
-  defhls gray(x :: u32) :: u16 do
+  @spec gray(u32) :: u16
+  def gray(x) do
     (((x >>> 16) &&& 0xFF) * 77 + ((x >>> 8) &&& 0xFF) * 150 + (x &&& 0xFF) * 29) >>> 8
   end
 
   # a running sum: the state goes on from word to word
-  defhls sum(x :: u32, s :: u32) :: {u32, u32} do
-    {s + x, s + x}
+  @spec sum(u32, u32) :: {[u32], u32}
+  def sum(x, s) do
+    {[s + x &&& 0xFFFF_FFFF], s + x &&& 0xFFFF_FFFF}
   end
 
   # one word out of two
-  defhls halve(x :: u32, on :: u1) :: {[u32], u1} do
+  @spec halve(u32, u1) :: {[u32], u1}
+  def halve(x, on) do
     if on == 1, do: {[x], 0}, else: {[], 1}
   end
 
-  defhls count(_x :: u32, n :: u32) :: {u32, u32} do
-    {n, n + 1}
+  @spec count(u32, u32) :: {[u32], u32}
+  def count(_x, n) do
+    {[n], n + 1 &&& 0xFFFF_FFFF}
   end
 
+  @spec gray_accel(stream(u32)) :: stream(u16)
   definstance gray_accel(pixels) do
     pixels |> map(&gray/1)
   end
 
+  @spec halver(stream(u32)) :: stream(u32)
   definstance halver(words) do
     words |> transform(0, &halve/2)
   end
 
   # into a level: nothing comes back
+  @spec sink(stream(u32)) :: :ok
   definstance sink(words) do
     words |> transform(0, &sum/2) |> hold(:last)
   end
@@ -44,9 +51,9 @@ defmodule CpuEndsDemo do
     ticks(10) |> transform(0, &count/2)
   end
 
-  # state only
+  # no end on the CPU, its last value read
   definstance closed do
-    ticks(1000) |> transform(0, &count/2, name: :count) |> run()
+    ticks(1000) |> transform(0, &count/2) |> hold(:count)
   end
 
   def start do
@@ -140,10 +147,10 @@ defmodule CpuEndsDemo do
     check(":stopped as an answer", slow(:request, :out, 1) == {:error, :stopped})
     slow(:start)
 
-    # closed: the state moves, no end
-    n0 = closed(:state, :count)
+    # closed: the value moves, no end
+    n0 = closed(:value, :count)
     :timer.sleep(20)
-    check("closed: runs from reset, with no call", closed(:state, :count) > n0 and n0 > 0)
+    check("closed: runs from reset, with no call", closed(:value, :count) > n0 and n0 > 0)
 
     # what a call costs
     for n <- [1, 16, 1024, 16384] do

@@ -29,14 +29,16 @@ defmodule FMBenchSignal do
   end
 
   @doc """
-  FMBench's chain on the CPU (its defhls functions as Elixir) over `input` from reset, with the levels
-  `blend` and `gain`: the frames as the CPU end gives them, their count, the pilot PLL's and the level's last
-  states. Run on the host when FMBenchRef compiles.
+  FMBench's chain on the CPU (its functions as Elixir) over `input` from reset, with the levels
+  `blend` and `gain`: the frames as the CPU end gives them, their count, the pilot's last window and the last
+  level. Run on the host when FMBenchRef compiles.
   """
   def expected(input, blend, gain) do
-    xs = :erlang.binary_to_list(input) |> FMBench.pairs() |> FMBench.channel() |> FMBench.discriminator() |> FMBench.mpx()
-    {xm, pilot} = EHLS.run_cpu(&FMBench.pilot_pll/2, xs, {0, 0, 0, 0, 0, 0, 0, 0})
-    {frames, level} = EHLS.run_cpu(&FMBench.level/2, FMBench.audio(xm, blend), 0)
+    xs = :erlang.binary_to_list(input) |> FMBench.pairs() |> FMBench.channel() |> FMBench.discriminator() |> FMBench.mpx() |> Enum.to_list()
+    {locked, _} = EHLS.run_cpu(&FMBench.pilot_pll/2, xs, {0, 0, 0, 0, 0, 0, 0, 0})
+    frames = for({xm, _} <- locked, do: xm) |> FMBench.audio(blend) |> Enum.to_list()
+    {_, level} = EHLS.run_cpu(&FMBench.level/2, frames, 0)
+    {_, pilot} = List.last(locked)
     frames = for f <- frames, do: FMBench.volume(f, gain)
     bin = :erlang.list_to_binary(for f <- frames, do: <<f::little-32>>)
     %{bin: bin, n: length(frames), pilot: pilot, level: level}
@@ -63,9 +65,9 @@ defmodule FMBench do
 
   The checks, each from a start: a stereo FM signal (FMBenchSignal) at full stereo and full volume; mono
   and a lower volume; pseudo-random bytes at half the blend; the stereo signal again while another process
-  reads the pilot PLL's and the level's states and writes the levels with the values they have (the output
-  unchanged), and the states read at the end against the CPU's; 200 streams while the states are read without a
-  pause (a hold anywhere in an element); the stream sent in two calls (the state
+  reads the pilot's window and the level and writes the levels with the values they have (the output
+  unchanged), and those read at the end against the CPU's; 200 streams while they are read without a
+  pause; the stream sent in two calls (the state
   goes on); a stop in the middle of a stream, a start and a stream sent at once (as from reset; no message of the
   stopped one), and 40 times so, stopped at another point each time.
 
@@ -80,6 +82,7 @@ defmodule FMBench do
   """
   use EHLS
   import Bitwise
+  import EHLS.Stream
 
   # 16384 IQ samples (17 ms): 4081 MPX samples (3 pilot windows), 772 audio frames; the expected outputs
   # in FMBenchRef
@@ -88,36 +91,43 @@ defmodule FMBench do
   # streams in the stress check
   @stress 200
 
-  defhls sat16(v :: s32) :: s16 do
+  @spec sat16(s32) :: s16
+  def sat16(v) do
     if v > 32767, do: 32767, else: if(v < -32768, do: -32768, else: v)
   end
 
-  defhls offset8(v :: s32) :: u8 do
+  @spec offset8(s32) :: u8
+  def offset8(v) do
     if v > 127, do: 255, else: if(v < -128, do: 0, else: v + 128)
   end
 
-  defhls volume(frame :: u32, gain :: u9) :: u32 do
+  @spec volume(u32, u9) :: u32
+  def volume(frame, gain) do
     g = if gain > 256, do: 256, else: gain
     l = signed(frame &&& 0xFFFF, 16) * g >>> 8
     r = signed(frame >>> 16, 16) * g >>> 8
     (l &&& 0xFFFF) ||| (r &&& 0xFFFF) <<< 16
   end
 
-  defhls level(frame :: u32, peak :: u16) :: {u32, u16} do
+  @spec level(u32, u16) :: {[u16], u16}
+  def level(frame, peak) do
     v = signed(frame &&& 0xFFFF, 16)
     a = if v < 0, do: -v, else: v
     decayed = peak - (peak >>> 12)
-    {frame, if(a > decayed, do: a, else: decayed)}
+    peak2 = if a > decayed, do: a, else: decayed
+    {[peak2], peak2}
   end
 
-  defhls iq_pair(b :: u8, st :: {u8, u8}) :: {[u16], {u8, u8}} do
+  @spec iq_pair(u8, {u8, u8}) :: {[u16], {u8, u8}}
+  def iq_pair(b, st) do
     {have_i, i} = st
     if have_i == 1, do: {[(i <<< 8 ||| b) ^^^ 0x8080], {0, 0}}, else: {[], {1, b}}
   end
 
   @chan FMBenchCoeffs.chan()
 
-  defhls chan_tap(w :: tuple(u16, 31)) :: u16 do
+  @spec chan_tap(tuple(u16, 31)) :: u16
+  def chan_tap(w) do
     {ai, aq} =
       for k <- 0..15, reduce: {0, 0} do
         {ai, aq} ->
@@ -135,7 +145,8 @@ defmodule FMBench do
 
   @atan [8192, 4836, 2555, 1297, 651, 326, 163, 81, 41, 20, 10, 5, 3, 1, 1, 0]
 
-  defhls phase(iq :: u16) :: u16 do
+  @spec phase(u16) :: u16
+  def phase(iq) do
     i = (iq >>> 8 &&& 0xFF) - 128
     q = (iq &&& 0xFF) - 128
     {x0, y0, z0} = if i < 0, do: {-(i <<< 9), -(q <<< 9), 0x8000}, else: {i <<< 9, q <<< 9, 0}
@@ -153,14 +164,16 @@ defmodule FMBench do
     z
   end
 
-  defhls phase_step(ph :: u16, prev :: u16) :: {s16, u16} do
-    {signed(ph - prev, 16), ph}
+  @spec phase_step(u16, u16) :: {[s16], u16}
+  def phase_step(ph, prev) do
+    {[signed(ph - prev, 16)], ph}
   end
 
   @fir1 FMBenchCoeffs.fir1()
   @fir2 FMBenchCoeffs.fir2()
 
-  defhls mpx_tap(w :: tuple(s16, 32)) :: s18 do
+  @spec mpx_tap(tuple(s16, 32)) :: s18
+  def mpx_tap(w) do
     v = Enum.sum(for k <- 0..31, do: elem(w, 31 - k) * Enum.at(@fir1, k)) >>> 15
     if v > 131_071, do: 131_071, else: if(v < -131_072, do: -131_072, else: v)
   end
@@ -168,12 +181,14 @@ defmodule FMBench do
   @sin FMBenchCoeffs.sin()
 
   # the radio's pilot PLL, its window 2^10 samples
-  defhls pilot_pll(x :: s18, st :: {u32, s32, s24, s24, u32, s32, s32, u32}) :: {{s18, s20}, {u32, s32, s24, s24, u32, s32, s32, u32}} do
+  @spec pilot_pll(s18, {u32, s32, s24, s24, u32, s32, s32, u32}) ::
+          {[{{s18, s20}, {u8, s16, s16}}], {u32, s32, s24, s24, u32, s32, s32, u32}}
+  def pilot_pll(x, st) do
     {theta, integ, i_lp, q_lp, win, si, sq, pilot} = st
     a = theta >>> 22
     s1 = Enum.at(@sin, a)
-    c1 = Enum.at(@sin, a + 256)
-    s2 = Enum.at(@sin, theta >>> 21)
+    c1 = Enum.at(@sin, a + 256 &&& 0x3FF)
+    s2 = Enum.at(@sin, theta >>> 21 &&& 0x3FF)
     pd = x * c1
     m = (x * s2) >>> 14
     i2 = signed(i_lp + (((x * s1) >>> 15) - i_lp + 128 >>> 8), 24)
@@ -194,10 +209,17 @@ defmodule FMBench do
         {si2, sq2, pilot}
       end
 
-    {{x, m}, {theta2, integ2, i2, q2, win2, si3, sq3, pilot2}}
+    window = {win2 >>> 10 &&& 0xFF, signed(pilot2 &&& 0xFFFF, 16), signed(pilot2 >>> 16, 16)}
+    {[{{x, m}, window}], {theta2, integ2, i2, q2, win2, si3, sq3, pilot2}}
   end
 
-  defhls stereo_tap(w :: tuple({s18, s20}, 225)) :: {s22, s22} do
+  @spec channels({{s18, s20}, {u8, s16, s16}}) :: {s18, s20}
+  def channels({xm, _window}), do: xm
+  @spec window({{s18, s20}, {u8, s16, s16}}) :: {u8, s16, s16}
+  def window({_xm, window}), do: window
+
+  @spec stereo_tap(tuple({s18, s20}, 225)) :: {s22, s22}
+  def stereo_tap(w) do
     {s, d} =
       for k <- 0..223, reduce: {0, 0} do
         {s, d} ->
@@ -209,7 +231,8 @@ defmodule FMBench do
     {s >>> 17, d >>> 17}
   end
 
-  defhls stereo_out(sd :: {s22, s22}, st :: {s22, s32, s32}, blend :: u9) :: {u32, {s22, s32, s32}} do
+  @spec stereo_out({s22, s22}, {s22, s32, s32}, u9) :: {[u32], {s22, s32, s32}}
+  def stereo_out(sd, st, blend) do
     {s, d} = sd
     {dc, yl, yr} = st
     dc2 = signed(dc + ((s - dc + 512) >>> 10), 22)
@@ -221,49 +244,54 @@ defmodule FMBench do
     yr2 = yr + (((r <<< 8) - yr) * 87 >>> 8)
     ol = sat16(yl2 >>> 8)
     orr = sat16(yr2 >>> 8)
-    {(ol &&& 0xFFFF) ||| (orr &&& 0xFFFF) <<< 16, {dc2, yl2, yr2}}
+    {[(ol &&& 0xFFFF) ||| (orr &&& 0xFFFF) <<< 16], {dc2, yl2, yr2}}
   end
 
   # the chain in parts, as the radio's; on the CPU each takes a list and gives a list
-  defhls pairs(b :: stream(u8)) :: stream(u16) do
+  @spec pairs(stream(u8)) :: stream(u16)
+  def pairs(b) do
     b |> transform({0, 0}, &iq_pair/2)
   end
 
-  defhls channel(iq :: stream(u16)) :: stream(u16) do
+  @spec channel(stream(u16)) :: stream(u16)
+  def channel(iq) do
     iq |> chunk_every(31, 1, :discard) |> map(&chan_tap/1)
   end
 
-  defhls discriminator(iq :: stream(u16)) :: stream(s16) do
+  @spec discriminator(stream(u16)) :: stream(s16)
+  def discriminator(iq) do
     iq |> map(&phase/1) |> transform(0, &phase_step/2)
   end
 
-  defhls mpx(d :: stream(s16)) :: stream(s18) do
+  @spec mpx(stream(s16)) :: stream(s18)
+  def mpx(d) do
     d |> chunk_every(32, 4, :discard) |> map(&mpx_tap/1)
   end
 
-  defhls audio(xm :: stream({s18, s20}), blend :: u9) :: stream(u32) do
+  @spec audio(stream({s18, s20}), u9) :: stream(u32)
+  def audio(xm, blend) do
     xm |> chunk_every(225, 5, :discard) |> map(&stereo_tap/1) |> transform({0, 0, 0}, &stereo_out(&1, &2, blend))
   end
 
-  definstance gain_hw(g :: u9), initial: 256 do
+  @spec gain_hw(u9) :: u9
+  definstance gain_hw(g), initial: 256 do
     g
   end
 
-  definstance blend_hw(b :: u9), initial: 256 do
+  @spec blend_hw(u9) :: u9
+  definstance blend_hw(b), initial: 256 do
     b
   end
 
   # the radio's demodulator, the IQ bytes in from the CPU, the frames out to it
+  @spec bench(stream(u8)) :: stream(u32)
   definstance bench(iq) do
-    iq
-    |> pairs()
-    |> channel()
-    |> discriminator()
-    |> mpx()
-    |> transform({0, 0, 0, 0, 0, 0, 0, 0}, &pilot_pll/2, name: :pilot)
-    |> audio(blend_hw(:value))
-    |> transform(0, &level/2, name: :level)
-    |> map(&volume(&1, gain_hw(:value)))
+    locked = iq |> pairs() |> channel() |> discriminator() |> mpx() |> transform({0, 0, 0, 0, 0, 0, 0, 0}, &pilot_pll/2)
+    locked |> map(&window/1) |> hold(:pilot)
+
+    frames = locked |> map(&channels/1) |> audio(blend_hw(:value))
+    frames |> transform(0, &level/2) |> hold(:level)
+    frames |> map(&volume(&1, gain_hw(:value)))
   end
 
   # -- the checks --
@@ -284,13 +312,13 @@ defmodule FMBench do
               "the pilot #{pilot_level(stereo.pilot)}")
 
     run("stereo, full volume", @stereo, stereo, 256, 256)
-    check("... the pilot PLL's state read at the end is the CPU's", same_pilot(bench(:state, :pilot), stereo.pilot))
-    check("... the level's state too", bench(:state, :level) == stereo.level)
+    check("... the pilot's last window is the CPU's", bench(:value, :pilot) == stereo.pilot)
+    check("... the level too", bench(:value, :level) == stereo.level)
 
     run("mono, volume 64", @stereo, FMBenchRef.mono(), 0, 64)
     run("pseudo-random bytes, blend 128", @noise, FMBenchRef.noise(), 128, 256)
 
-    # the states read and the levels written (with the values they have) all the while
+    # the window and the level read and the levels written (with the values they have) all the while
     restart(256, 256)
     me = self()
     reader = spawn(fn -> busy_reader(me, 0) end)
@@ -301,11 +329,10 @@ defmodule FMBench do
     after
       10_000 -> -1
     end
-    check("stereo while the states are read and the levels written (#{reads} times)", out == stereo.bin and reads > 0)
-    check("... the pilot PLL's state at the end", same_pilot(bench(:state, :pilot), stereo.pilot))
+    check("stereo while they are read and the levels written (#{reads} times)", out == stereo.bin and reads > 0)
+    check("... the pilot's last window", bench(:value, :pilot) == stereo.pilot)
 
-    # many streams while the states are read without a pause: a hold of the pilot PLL's stage falls anywhere in
-    # its elements (the FM radio's stream once stopped so, a kernel and its adapter waiting for each other)
+    # many streams while they are read without a pause
     reader = spawn(fn -> busy_reader(me, 0) end)
     {good, why} = stress(stereo, @stress, 0)
     send(reader, :stop)
@@ -314,7 +341,7 @@ defmodule FMBench do
     after
       10_000 -> -1
     end
-    check("#{@stress} streams while the states are read (#{reads} times): #{good} right#{why}", good == @stress and reads > 0)
+    check("#{@stress} streams while they are read (#{reads} times): #{good} right#{why}", good == @stress and reads > 0)
 
     # in two calls: the stage states go on
     restart(256, 256)
@@ -406,13 +433,7 @@ defmodule FMBench do
     bench(:start)
   end
 
-  # the states as their fields' bits (the CPU's integers may be negative)
-  @pilot_bits [32, 32, 24, 24, 22, 32, 32, 32]
-  defp same_pilot(a, b) when is_tuple(a) and is_tuple(b), do: bits(a) == bits(b)
-  defp same_pilot(_, _), do: false
-  defp bits(t), do: for({v, n} <- :lists.zip(:erlang.tuple_to_list(t), @pilot_bits), do: v &&& (1 <<< n) - 1)
-
-  defp pilot_level({_, _, _, _, _, _, _, p}), do: "in-phase #{signed(p &&& 0xFFFF, 16)}, quadrature #{signed(p >>> 16 &&& 0xFFFF, 16)}"
+  defp pilot_level({n, i, q}), do: "in-phase #{i}, quadrature #{q} (window #{n})"
 
   defp first_difference(out, exp) when is_binary(out) and byte_size(out) == byte_size(exp) do
     if out == exp, do: "", else: " (frame #{differs_at(out, exp, 0)} differs)"
@@ -429,8 +450,8 @@ defmodule FMBench do
       :stop -> send(parent, {:reads, n})
     after
       0 ->
-        _ = bench(:state, :pilot)
-        _ = bench(:state, :level)
+        _ = bench(:value, :pilot)
+        _ = bench(:value, :level)
         blend_hw(256)
         gain_hw(256)
         busy_reader(parent, n + 1)

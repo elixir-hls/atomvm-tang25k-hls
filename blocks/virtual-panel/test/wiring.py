@@ -114,8 +114,7 @@ else:
     else:
         layout = grid_layout(3, 2) if mode == "grid" else grid_layout(8, 1)
         count, (_, off, on) = build_art("panel_art.mem", layout)
-        build_sink = top.package.BLOCKS["virtual_leds_out"]
-        top.sink = build_sink(top, 1, 0 if mode == "compare" else 1)
+        top.sink = top.package.BLOCKS["virtual_leds_out"](top, 1)
         top.comb += [
             top.sink.sink.data.eq(top.port("led_levels", len(layout))),
             top.sink.sink.valid.eq(top.port("led_valid")),

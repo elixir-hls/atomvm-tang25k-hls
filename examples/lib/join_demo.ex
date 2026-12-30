@@ -5,25 +5,30 @@ defmodule JoinDemo do
   """
   use EHLS
 
-  defhls mix(a :: s16, b :: s16) :: s17 do
+  @spec mix(s16, s16) :: s17
+  def mix(a, b) do
     a + b
   end
 
-  defhls half(x :: s17) :: s16 do
+  @spec half(s17) :: s16
+  def half(x) do
     x >>> 1
   end
 
-  defhls neg(x :: s16) :: s16 do
-    -x
+  @spec neg(s16) :: s16
+  def neg(x) do
+    signed(-x, 16)
   end
 
+  @spec mixer(stream(s16), stream(s16)) :: stream(s16)
   definstance mixer(left, right) do
     zip_with(left, right, &mix/2) |> map(&half/1)
   end
 
-  # the call form, and the second stream through a function of its own before the join
+  # the second stream through a function of its own before the join
+  @spec mixer2(stream(s16), stream(s16)) :: stream(s16)
   definstance mixer2(left, right) do
-    mix(left, right |> map(&neg/1)) |> map(&half/1)
+    zip_with(left, right |> map(&neg/1), &mix/2) |> map(&half/1)
   end
 
   def start do

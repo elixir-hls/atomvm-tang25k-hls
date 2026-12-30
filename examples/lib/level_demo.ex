@@ -6,29 +6,35 @@ defmodule LevelDemo do
   """
   use EHLS
 
-  defhls gain_of(volume :: u4) :: u9 do
+  @spec gain_of(u4) :: u9
+  def gain_of(volume) do
     volume * 32
   end
 
-  defhls mix2(a :: s16, b :: s16) :: s17 do
+  @spec mix2(s16, s16) :: s17
+  def mix2(a, b) do
     a + b
   end
 
   # a value the CPU writes, given back as it is
-  definstance k_hw(v :: u9), initial: 3 do
+  @spec k_hw(u9) :: u9
+  definstance k_hw(v), initial: 3 do
     v
   end
 
-  definstance gain_hw(volume :: u4), initial: 96 do
+  @spec gain_hw(u4) :: u9
+  definstance gain_hw(volume), initial: 96 do
     gain_of(volume)
   end
 
-  definstance mix_hw(a :: s16, b :: s16) do
+  @spec mix_hw(s16, s16) :: s17
+  definstance mix_hw(a, b) do
     mix2(a, b)
   end
 
   # values wider than 32 bits, a tuple
-  definstance pair_hw(a :: u8, b :: s40), initial: {1, -1} do
+  @spec pair_hw(u8, s40) :: {s40, u8}
+  definstance pair_hw(a, b), initial: {1, -1} do
     {b, a}
   end
 

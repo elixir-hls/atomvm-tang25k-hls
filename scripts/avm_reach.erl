@@ -1,26 +1,28 @@
 %% avm_reach: which of the block packages' modules the application reaches, for build_ex.sh.
-%%   erl -noshell -pa <dir> -run avm_reach main <beam dir> <start module> "<kept modules>" <package source>...
+%%   erl -noshell -pa <dir> -run avm_reach main <beam dir> <start module> "<kept modules>" "<optional modules>" <package source>...
 %% The roots are the start module, the kept modules (space-separated: those reached only by a name built at run time)
 %% and the modules of <beam dir> not compiled from one of the package sources (the application's, the runtime
 %% backend's, hw_kernels, elixir-hls' runtime modules, the packages' .erl NIF stubs); a package module is reached
 %% when a root, or a module reached, imports it or holds its name as an atom: in its atom table (apply/3) or in a
 %% literal term (a module in a list of handlers).
+%% An optional module (space-separated: EHLS.Memory, Elixir's Agent) is treated as one of a package, whatever it was compiled from.
 %% Prints the package modules not reached, one a line: the board never runs them (circuits in the FPGA, the
 %% EHLS.Blocks descriptions the build reads on the host).
 -module(avm_reach).
 -export([main/1]).
 
-main([Dir, Start, Kept | Sources]) ->
+main([Dir, Start, Kept, Optional | Sources]) ->
     Files = filelib:wildcard(filename:join(Dir, "*.beam")),
     Mods = maps:from_list([{list_to_atom(filename:basename(F, ".beam")), F} || F <- Files]),
     Pkg = sets:from_list([filename:absname(S) || S <- Sources]),
-    IsPkg = fun(M) ->
+    Opt = [list_to_atom(O) || O <- string:lexemes(Optional, " ")],
+    IsPkg = fun(M) -> lists:member(M, Opt) orelse begin
         {ok, {_, [{compile_info, Info}]}} = beam_lib:chunks(maps:get(M, Mods), [compile_info]),
         case proplists:get_value(source, Info) of
             undefined -> false;
             Source -> sets:is_element(filename:absname(Source), Pkg)
         end
-    end,
+    end end,
     Refs = fun(M) ->
         F = maps:get(M, Mods),
         {ok, {_, [{imports, I}, {atoms, A}]}} = beam_lib:chunks(F, [imports, atoms]),

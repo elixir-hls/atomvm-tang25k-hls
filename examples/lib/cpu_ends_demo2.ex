@@ -7,30 +7,37 @@ defmodule CpuEndsDemo2 do
   import Bitwise
 
   # a running sum: the state goes on from word to word
-  defhls sum(x :: u32, s :: u32) :: {u32, u32} do
-    {s + x, s + x}
+  @spec sum(u32, u32) :: {[u32], u32}
+  def sum(x, s) do
+    {[s + x &&& 0xFFFF_FFFF], s + x &&& 0xFFFF_FFFF}
   end
 
-  defhls gray(x :: u32) :: u16 do
+  @spec gray(u32) :: u16
+  def gray(x) do
     (((x >>> 16) &&& 0xFF) * 77 + ((x >>> 8) &&& 0xFF) * 150 + (x &&& 0xFF) * 29) >>> 8
   end
 
-  defhls fir(w :: tuple(s16, 4)) :: s16 do
-    elem(w, 0) + elem(w, 1) + elem(w, 2) + elem(w, 3)
+  @spec fir(tuple(s16, 4)) :: s16
+  def fir(w) do
+    signed(elem(w, 0) + elem(w, 1) + elem(w, 2) + elem(w, 3), 16)
   end
 
-  defhls count(_x :: u32, n :: u32) :: {u32, u32} do
-    {n, n + 1}
+  @spec count(u32, u32) :: {[u32], u32}
+  def count(_x, n) do
+    {[n], n + 1 &&& 0xFFFF_FFFF}
   end
 
+  @spec summer(stream(u32)) :: stream(u32)
   definstance summer(words) do
     words |> transform(0, &sum/2)
   end
 
+  @spec decimator(stream(s16)) :: stream(s16)
   definstance decimator(samples) do
     samples |> chunk_every(4, 4, :discard) |> map(&fir/1)
   end
 
+  @spec gray_accel(stream(u32)) :: stream(u16)
   definstance gray_accel(pixels) do
     pixels |> map(&gray/1)
   end
