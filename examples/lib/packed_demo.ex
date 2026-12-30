@@ -18,9 +18,9 @@ defmodule PackedDemo do
     {a + 1 &&& 0xFF, signed(b - 1, 16)}
   end
 
-  @spec count8(u32, u8) :: {u8, u8}
+  @spec count8(u32, u8) :: {[u8], u8}
   def count8(_x, n) do
-    {n, n + 1 &&& 0xFF}
+    {[n], n + 1 &&& 0xFF}
   end
 
   @spec bytes(stream(u8)) :: stream(u8)

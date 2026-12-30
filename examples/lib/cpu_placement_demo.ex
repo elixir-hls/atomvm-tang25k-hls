@@ -17,9 +17,9 @@ defmodule CpuPlacementDemo do
     x * 2
   end
 
-  @spec running(u16, u32) :: {u32, u32}
+  @spec running(u16, u32) :: {[u32], u32}
   def running(x, acc) do
-    {acc + x &&& 0xFFFF_FFFF, acc + x &&& 0xFFFF_FFFF}
+    {[acc + x &&& 0xFFFF_FFFF], acc + x &&& 0xFFFF_FFFF}
   end
 
   @spec mix(s16, s16) :: s17
@@ -32,9 +32,9 @@ defmodule CpuPlacementDemo do
     x >>> 1
   end
 
-  @spec smooth(s16, s16) :: {s16, s16}
+  @spec smooth(s16, s16) :: {[s16], s16}
   def smooth(x, y) do
-    {(x + y) >>> 1, x}
+    {[(x + y) >>> 1], x}
   end
 
   @spec low8(s16) :: u8
@@ -47,9 +47,9 @@ defmodule CpuPlacementDemo do
     x
   end
 
-  @spec count(u32, u32) :: {u32, u32}
+  @spec count(u32, u32) :: {[u32], u32}
   def count(_x, n) do
-    {n + 1 &&& 0xFFFF_FFFF, n + 1 &&& 0xFFFF_FFFF}
+    {[n + 1 &&& 0xFFFF_FFFF], n + 1 &&& 0xFFFF_FFFF}
   end
 
   @spec scale(u8, u8) :: u16

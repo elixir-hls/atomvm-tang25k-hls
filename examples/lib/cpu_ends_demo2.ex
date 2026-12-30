@@ -7,9 +7,9 @@ defmodule CpuEndsDemo2 do
   import Bitwise
 
   # a running sum: the state goes on from word to word
-  @spec sum(u32, u32) :: {u32, u32}
+  @spec sum(u32, u32) :: {[u32], u32}
   def sum(x, s) do
-    {s + x &&& 0xFFFF_FFFF, s + x &&& 0xFFFF_FFFF}
+    {[s + x &&& 0xFFFF_FFFF], s + x &&& 0xFFFF_FFFF}
   end
 
   @spec gray(u32) :: u16
@@ -22,9 +22,9 @@ defmodule CpuEndsDemo2 do
     signed(elem(w, 0) + elem(w, 1) + elem(w, 2) + elem(w, 3), 16)
   end
 
-  @spec count(u32, u32) :: {u32, u32}
+  @spec count(u32, u32) :: {[u32], u32}
   def count(_x, n) do
-    {n, n + 1 &&& 0xFFFF_FFFF}
+    {[n], n + 1 &&& 0xFFFF_FFFF}
   end
 
   @spec summer(stream(u32)) :: stream(u32)

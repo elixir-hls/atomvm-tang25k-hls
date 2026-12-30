@@ -22,9 +22,9 @@ defmodule ButtonCounter do
     end
   end
 
-  @spec count(u1, u16) :: {u16, u16}
+  @spec count(u1, u16) :: {[u16], u16}
   def count(_press, n) do
-    {n + 1 &&& 0xFFFF, n + 1 &&& 0xFFFF}
+    {[n + 1 &&& 0xFFFF], n + 1 &&& 0xFFFF}
   end
 
   definstance presses do

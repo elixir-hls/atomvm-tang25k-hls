@@ -6,9 +6,9 @@ defmodule SubscribeDemo do
   """
   use EHLS
 
-  @spec count(u32, u16) :: {u16, u16}
+  @spec count(u32, u16) :: {[u16], u16}
   def count(_x, n) do
-    {n + 1 &&& 0xFFFF, n + 1 &&& 0xFFFF}
+    {[n + 1 &&& 0xFFFF], n + 1 &&& 0xFFFF}
   end
 
   @spec dbl(u32) :: u32

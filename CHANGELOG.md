@@ -11,6 +11,7 @@ Needs elixir_hls 0.4 and ehls_atomvm 0.4.
 - The target names its backends (`EHLS.Target.backends/0`), so an application's `mix` for the board needs none in its config.
 - The examples and the virtual panel's circuits are `def` with `@spec` (elixir-hls has no `defhls` any more); where a value
   is cut to its type, the cut is written. An instance with arguments has its types in a `@spec` too.
+- The functions of `transform` give a list, `{[y], next}`, as `Stream.transform/3`'s (elixir-hls 0.4); the circuits are as before.
 - The virtual panel: `xs |> virtual_leds_out()`, and the LEDs lit before the first word are the package's option `initial:` (0, none), where
   they were the argument, `virtual_leds_out(1)`.
 - The HID and virtual panel packages say only what differs from the defaults of `use EHLS.Blocks`.

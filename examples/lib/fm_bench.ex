@@ -109,13 +109,13 @@ defmodule FMBench do
     (l &&& 0xFFFF) ||| (r &&& 0xFFFF) <<< 16
   end
 
-  @spec level(u32, u16) :: {u16, u16}
+  @spec level(u32, u16) :: {[u16], u16}
   def level(frame, peak) do
     v = signed(frame &&& 0xFFFF, 16)
     a = if v < 0, do: -v, else: v
     decayed = peak - (peak >>> 12)
     peak2 = if a > decayed, do: a, else: decayed
-    {peak2, peak2}
+    {[peak2], peak2}
   end
 
   @spec iq_pair(u8, {u8, u8}) :: {[u16], {u8, u8}}
@@ -164,9 +164,9 @@ defmodule FMBench do
     z
   end
 
-  @spec phase_step(u16, u16) :: {s16, u16}
+  @spec phase_step(u16, u16) :: {[s16], u16}
   def phase_step(ph, prev) do
-    {signed(ph - prev, 16), ph}
+    {[signed(ph - prev, 16)], ph}
   end
 
   @fir1 FMBenchCoeffs.fir1()
@@ -182,7 +182,7 @@ defmodule FMBench do
 
   # the radio's pilot PLL, its window 2^10 samples
   @spec pilot_pll(s18, {u32, s32, s24, s24, u32, s32, s32, u32}) ::
-          {{{s18, s20}, {u8, s16, s16}}, {u32, s32, s24, s24, u32, s32, s32, u32}}
+          {[{{s18, s20}, {u8, s16, s16}}], {u32, s32, s24, s24, u32, s32, s32, u32}}
   def pilot_pll(x, st) do
     {theta, integ, i_lp, q_lp, win, si, sq, pilot} = st
     a = theta >>> 22
@@ -210,7 +210,7 @@ defmodule FMBench do
       end
 
     window = {win2 >>> 10 &&& 0xFF, signed(pilot2 &&& 0xFFFF, 16), signed(pilot2 >>> 16, 16)}
-    {{{x, m}, window}, {theta2, integ2, i2, q2, win2, si3, sq3, pilot2}}
+    {[{{x, m}, window}], {theta2, integ2, i2, q2, win2, si3, sq3, pilot2}}
   end
 
   @spec channels({{s18, s20}, {u8, s16, s16}}) :: {s18, s20}
@@ -231,7 +231,7 @@ defmodule FMBench do
     {s >>> 17, d >>> 17}
   end
 
-  @spec stereo_out({s22, s22}, {s22, s32, s32}, u9) :: {u32, {s22, s32, s32}}
+  @spec stereo_out({s22, s22}, {s22, s32, s32}, u9) :: {[u32], {s22, s32, s32}}
   def stereo_out(sd, st, blend) do
     {s, d} = sd
     {dc, yl, yr} = st
@@ -244,7 +244,7 @@ defmodule FMBench do
     yr2 = yr + (((r <<< 8) - yr) * 87 >>> 8)
     ol = sat16(yl2 >>> 8)
     orr = sat16(yr2 >>> 8)
-    {(ol &&& 0xFFFF) ||| (orr &&& 0xFFFF) <<< 16, {dc2, yl2, yr2}}
+    {[(ol &&& 0xFFFF) ||| (orr &&& 0xFFFF) <<< 16], {dc2, yl2, yr2}}
   end
 
   # the chain in parts, as the radio's; on the CPU each takes a list and gives a list

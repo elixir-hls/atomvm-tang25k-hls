@@ -8,9 +8,9 @@ defmodule StreamFnDemo do
   import EHLS.Stream
   import Bitwise
 
-  @spec running(s16, s32) :: {s32, s32}
+  @spec running(s16, s32) :: {[s32], s32}
   def running(x, s) do
-    {signed(s + x, 32), signed(s + x, 32)}
+    {[signed(s + x, 32)], signed(s + x, 32)}
   end
 
   @spec avg(tuple(s16, 2)) :: s17
