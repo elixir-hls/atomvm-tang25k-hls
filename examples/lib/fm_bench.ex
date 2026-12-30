@@ -58,7 +58,7 @@ end
 
 defmodule FMBench do
   @moduledoc """
-  The FM radio's demodulator (atomvm-fm-radio: the IQ bytes to the audio frames, nothing of the USB
+  The FM radio's demodulator (elixir-hls-fm-radio: the IQ bytes to the audio frames, nothing of the USB
   host or I2S) between CPU ends, on fixed data, its output compared with the same functions on the CPU
   sample for sample (the expected outputs computed on the host when it compiles, FMBenchRef). A check of the HLS circuits on the board that needs no antenna and no listening:
   the same result on every run. One line per check, `FM BENCH OK` at the end.

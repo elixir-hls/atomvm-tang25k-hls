@@ -1,6 +1,6 @@
 defmodule FMBenchCoeffs do
   @moduledoc """
-  The FM demodulator's tables for FMBench, as atomvm-fm-radio's FMCoeffs (the FIR coefficients, signed
+  The FM demodulator's tables for FMBench, as elixir-hls-fm-radio's FMCoeffs (the FIR coefficients, signed
   18 bits, and the pilot oscillator's sine): FMBench's kernels compute what the radio's do.
   """
 
