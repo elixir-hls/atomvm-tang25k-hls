@@ -49,7 +49,7 @@ defmodule PushDemo do
     for v <- :lists.seq(100, 109), do: push(v)
     got =
       receive do
-        {:one, :out, bin} -> EHLS.unpack(bin, 16)
+        {:one, :out, bin} -> EHLS.unpack(bin, :u16)
       after
         3000 -> []
       end
