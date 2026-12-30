@@ -16,7 +16,7 @@ defmodule EHLS.Tang25K.RISCV.Target do
   The application's options, in `config :elixir_hls`: `gowin: [place: n, route: n]` (GW_PLACE / GW_ROUTE),
   `gowin: [sdp36: true]` (GW_SDP36: 32/36-bit block RAMs kept whole, not two of 16/18 bits each as Gowin's place and
   route makes them by default; the Tang Primer 25K's core voltage, 0.9 V, allows it),
-  `blocks: [:ehls_i2s, ...]` (the block packages; default: every dependency that depends on elixir-hls,
+  `blocks: [:ehls_blocks, ...]` (the block packages; default: every dependency that depends on elixir-hls,
   the target and its base left out). An `hls.env` in the application is still read by the scripts, after these.
 
   The machine's settings (`EHLS.Machine`): `GOWIN_HOME` (found as `~/Gowin_*` or from `gw_sh` on `PATH`),

@@ -9,7 +9,7 @@
 # this directory. APP_DIR/hls.env (optional, sourced) names the block packages the application
 # uses, by dependency name or by directory (relative to APP_DIR), and may pick Gowin's place /
 # route options:
-#   EHLS_BLOCKS=ehls_usb_host:ehls_i2s      # ':'-separated
+#   EHLS_BLOCKS=ehls_usb_host:ehls_blocks      # ':'-separated
 #   EHLS_BLOCKS=..:../../ehls_usb_host                 # directories
 #   GW_PLACE=1
 #   GW_SDP36=1                                                   # 32/36-bit block RAMs kept whole

@@ -39,9 +39,8 @@ gateware/soc.py is atomvm-tang25k's AtomVMSoC with elixir-hls' LiteX SoC backend
   [HID Boot Keyboard (Dock USB-A)](blocks/hid/),
   [ehls_usb_host](https://github.com/elixir-hls/ehls_usb_host),
   [ehls_rtlsdr](https://github.com/elixir-hls/ehls_rtlsdr),
-  [ehls_i2s](https://github.com/elixir-hls/ehls_i2s),
-  [ehls_ili9486](https://github.com/elixir-hls/ehls_ili9486).
-  A package has `lib/*.ex` (its `EHLS.Blocks` module, `soc/0` = `:litex`), `lib/*.erl` (NIF stubs),
+  [ehls_blocks](https://github.com/elixir-hls/ehls_blocks) (I2S and ILI9486).
+  A package has `lib/*.ex` (its `EHLS.Blocks` modules, `soc/0` = `:litex`), `lib/*.erl` (NIF stubs),
   `gateware/<module>.py` (`BLOCKS`, `PERIPHERALS`, `configure(options)`), `src/**/*.c`
   (NIFs inside `#if __has_include("<x>_csr.h")`) and `csr_headers.json`.
 
@@ -85,7 +84,7 @@ packages (relative to it) and, if it helps the timing, Gowin's placement / routi
 algorithms:
 
 ```sh
-EHLS_BLOCKS=../ehls_usb_host:../ehls_i2s
+EHLS_BLOCKS=../ehls_usb_host:../ehls_blocks
 GW_PLACE=2
 ```
 

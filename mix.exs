@@ -31,6 +31,6 @@ defmodule EHLSTang25KRISCV.MixProject do
         do: [{:elixir_hls, path: path}, {:ehls_atomvm, path: Path.join(path, "ehls_atomvm")}],
         else: [{:elixir_hls, "~> 0.4.0"}, {:ehls_atomvm, "~> 0.4.0"}]
 
-    hls ++ [{:atomvm_tang25k, "~> 0.1"}]
+    hls ++ [{:atomvm_tang25k, "~> 0.1.1"}]
   end
 end
